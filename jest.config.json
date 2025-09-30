@@ -1,0 +1,24 @@
+{
+  "preset": "node",
+  "testEnvironment": "node",
+  "testMatch": ["**/test/**/*.spec.js", "**/test/**/*.test.js"],
+  "collectCoverageFrom": [
+    "src/**/*.js",
+    "!src/server.js",
+    "!src/app.js",
+    "!src/db/db-connect.js"
+  ],
+  "coverageDirectory": "coverage",
+  "coverageReporters": ["text", "lcov", "html"],
+  "setupFilesAfterEnv": ["./test/setup.spec.js"],
+  "testTimeout": 30000,
+  "transform": {},
+  "extensionsToTreatAsEsm": [".js"],
+  "globals": {
+    "__dirname": true,
+    "__filename": true
+  },
+  "moduleNameMapping": {
+    "^(\\.{1,2}/.*)\\.js$": "$1"
+  }
+}
