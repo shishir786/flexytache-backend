@@ -1,11 +1,26 @@
 /**
- * Utility functions for French mobile number handling
+ * Utility functions for French mobile number validation and formatting
  */
+
+/**
+ * Validate if a mobile number is a valid French mobile number
+ * @param {string} mobile - Mobile number to validate
+ * @returns {boolean} True if valid French mobile number
+ */
+export const isValidFrenchMobile = (mobile) => {
+  if (!mobile) return false;
+
+  // French mobile number validation
+  // Accepts: +33 6/7 formats and 06/07 formats
+  // Supports formats: +33 6/7 XX XX XX XX, 06/07 XX XX XX XX, +33-6/7-XX-XX-XX-XX, 06/07-XX-XX-XX-XX
+  const FRENCH_MOBILE_REGEX = /^(?:\+33[\s\-]?[67]|0[67])(?:[\s\-]?\d{2}){4}$/;
+  return FRENCH_MOBILE_REGEX.test(mobile);
+};
 
 /**
  * Normalize French mobile number to standard format
  * @param {string} mobile - Raw mobile number input
- * @returns {string} Normalized mobile number (+33 format)
+ * @returns {string} Normalized mobile number (06/07 format)
  */
 export const normalizeFrenchMobile = (mobile) => {
   if (!mobile) return "";
@@ -13,14 +28,14 @@ export const normalizeFrenchMobile = (mobile) => {
   // Remove all spaces, dashes, and dots
   let cleaned = mobile.replace(/[\s\-\.]/g, "");
 
-  // If starts with 0, replace with +33
-  if (cleaned.startsWith("0")) {
-    cleaned = "+33" + cleaned.substring(1);
+  // If starts with +33, convert to national format
+  if (cleaned.startsWith("+33")) {
+    cleaned = "0" + cleaned.substring(3);
   }
 
-  // If doesn't start with +33, add it (assuming French number)
-  if (!cleaned.startsWith("+33")) {
-    cleaned = "+33" + cleaned;
+  // Ensure it starts with 0 for national format
+  if (!cleaned.startsWith("0")) {
+    cleaned = "0" + cleaned;
   }
 
   return cleaned;
@@ -36,29 +51,12 @@ export const formatFrenchMobileForDisplay = (mobile) => {
 
   const normalized = normalizeFrenchMobile(mobile);
 
-  // Format as +33 6 12 34 56 78
-  if (normalized.startsWith("+33")) {
-    const digits = normalized.substring(3);
-    return `+33 ${digits.charAt(0)} ${digits.substring(1, 3)} ${digits.substring(3, 5)} ${digits.substring(5, 7)} ${digits.substring(7, 9)}`;
+  // Format as 06 12 34 56 78
+  if (normalized.length === 10 && normalized.startsWith("0")) {
+    return `${normalized.substring(0, 2)} ${normalized.substring(2, 4)} ${normalized.substring(4, 6)} ${normalized.substring(6, 8)} ${normalized.substring(8, 10)}`;
   }
 
   return mobile;
-};
-
-/**
- * Validate French mobile number format
- * @param {string} mobile - Mobile number to validate
- * @returns {boolean} True if valid French mobile number
- */
-export const isValidFrenchMobile = (mobile) => {
-  if (!mobile) return false;
-
-  // French mobile number validation
-  // Accepts: +33 6/7 formats and 06/07 formats
-  // French mobile number regex
-  // Supports formats: +33 6/7 XX XX XX XX, 06/07 XX XX XX XX, +33-6/7-XX-XX-XX-XX, 06/07-XX-XX-XX-XX
-  const FRENCH_MOBILE_REGEX = /^(?:\+33[\s\-]?[67]|0[67])(?:[\s\-]?\d{2}){4}$/;
-  return frenchMobileRegex.test(mobile);
 };
 
 /**
@@ -72,16 +70,21 @@ export const getMobileSearchQueries = (mobile) => {
   const normalized = normalizeFrenchMobile(mobile);
   const queries = [normalized];
 
-  // Add national format (06/07)
-  if (normalized.startsWith("+33")) {
-    const nationalFormat = "0" + normalized.substring(3);
-    queries.push(nationalFormat);
+  // Add international format (+33)
+  if (normalized.startsWith("0")) {
+    const internationalFormat = "+33" + normalized.substring(1);
+    queries.push(internationalFormat);
   }
 
-  // Add formatted version
+  // Add formatted versions
   const formatted = formatFrenchMobileForDisplay(mobile);
   if (formatted !== normalized && formatted !== mobile) {
     queries.push(formatted);
+  }
+
+  // Add original input if different
+  if (mobile !== normalized) {
+    queries.push(mobile);
   }
 
   return [...new Set(queries)]; // Remove duplicates

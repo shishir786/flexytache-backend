@@ -3,12 +3,16 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import {
   changePassword,
+  forgotPassword,
   getCurrentUser,
   login,
   logout,
   refreshAccessToken,
   registerUser,
+  resetPassword,
+  testEmail,
   upgradeToProvider,
+  verifyResetOTP,
 } from "./auth.controller.js";
 
 const router = Router();
@@ -20,6 +24,14 @@ router
 
 router.route("/login").post(login);
 router.route("/refresh-token").post(refreshAccessToken);
+
+// Password reset routes (public)
+router.route("/forgot-password").post(forgotPassword);
+router.route("/verify-reset-otp").post(verifyResetOTP);
+router.route("/reset-password").post(resetPassword);
+
+// Email test route (for debugging)
+router.route("/test-email").post(testEmail);
 
 // Protected routes (authentication required)
 router.use(verifyJWT);
