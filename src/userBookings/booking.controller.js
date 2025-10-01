@@ -1,4 +1,4 @@
-import { Service } from "../services/schema/service.model.js";
+import { Service } from "../providerServices/schema/service.model.js";
 import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";

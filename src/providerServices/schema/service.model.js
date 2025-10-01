@@ -65,32 +65,6 @@ const serviceSchema = new Schema(
         default: "minutes",
       },
     },
-    availability: {
-      days: [
-        {
-          type: String,
-          enum: [
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "friday",
-            "saturday",
-            "sunday",
-          ],
-        },
-      ],
-      timeSlots: [
-        {
-          startTime: String,
-          endTime: String,
-        },
-      ],
-      isAvailable24x7: {
-        type: Boolean,
-        default: false,
-      },
-    },
     location: {
       serviceAreas: [
         {

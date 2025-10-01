@@ -10,18 +10,8 @@ const providerSchema = new Schema({
   initialService: {
     name: { type: String },
     category: {
-      type: String,
-      enum: [
-        "home_services",
-        "beauty_wellness",
-        "tutoring_education",
-        "tech_services",
-        "automotive",
-        "event_services",
-        "health_fitness",
-        "business_services",
-        "other",
-      ],
+      type: Schema.Types.ObjectId,
+      ref: "ServiceCategory",
     },
     experienceYears: { type: Number, min: 0, max: 50 },
     hourlyPrice: { type: Number, min: 0 },

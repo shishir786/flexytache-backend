@@ -1,0 +1,118 @@
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import mongoose, { Schema } from "mongoose";
+
+// Simplified Admin schema with only essential fields
+const adminSchema = new Schema(
+  {
+    fullname: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      validate: {
+        validator: function (v) {
+          return /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(v);
+        },
+        message: "Please enter a valid email address",
+      },
+    },
+    password: {
+      type: String,
+      required: true,
+      minlength: 6,
+    },
+    profileImage: {
+      type: String,
+      default: "", // Cloudinary URL or empty string
+    },
+    permissions: {
+      type: [String],
+      default: [
+        "manage_users",
+        "manage_services",
+        "manage_bookings",
+        "manage_categories",
+        "manage_payments",
+      ],
+    },
+    lastLogin: {
+      type: Date,
+    },
+    adminLevel: {
+      type: String,
+      enum: ["super_admin", "admin", "moderator"],
+      default: "admin",
+    },
+    managedSections: {
+      type: [String],
+      default: ["users", "providers", "services", "bookings", "categories"],
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    refreshToken: {
+      type: String,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// 🔒 Middleware: hash password before saving
+adminSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+// 🔍 Instance method: check if password is correct
+adminSchema.methods.isPasswordCorrect = async function (password) {
+  return await bcrypt.compare(password, this.password);
+};
+
+// 🔑 Instance method: generate access token
+adminSchema.methods.generateAccessToken = function () {
+  return jwt.sign(
+    {
+      _id: this._id,
+      email: this.email,
+      fullname: this.fullname,
+      role: "admin",
+      adminLevel: this.adminLevel,
+      permissions: this.permissions,
+    },
+    process.env.ACCESS_TOKEN_SECRET,
+    {
+      expiresIn: process.env.ACCESS_TOKEN_EXPIRY || "1d",
+    }
+  );
+};
+
+// 🔄 Instance method: generate refresh token
+adminSchema.methods.generateRefreshToken = function () {
+  return jwt.sign(
+    {
+      _id: this._id,
+      role: "admin",
+    },
+    process.env.REFRESH_TOKEN_SECRET,
+    {
+      expiresIn: process.env.REFRESH_TOKEN_EXPIRY || "10d",
+    }
+  );
+};
+
+// Index for faster queries
+// Note: email index is already created by unique: true
+adminSchema.index({ isActive: 1 });
+
+export const Admin = mongoose.model("Admin", adminSchema);

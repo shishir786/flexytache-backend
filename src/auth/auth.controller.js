@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { ServiceCategory } from "../serviceCategories/schema/serviceCategory.model.js";
 import { Provider } from "../users/schema/provider.model.js";
 import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
@@ -168,6 +169,16 @@ const upgradeToProvider = asyncHandler(async (req, res) => {
       400,
       "Service name, category, experience, and hourly price are required"
     );
+  }
+
+  // Validate service category exists and is active
+  const categoryExists = await ServiceCategory.findOne({
+    _id: serviceCategory,
+    isActive: true,
+  });
+
+  if (!categoryExists) {
+    throw new apiError(400, "Invalid or inactive service category");
   }
 
   // Parse location data (zipcode from UI)
