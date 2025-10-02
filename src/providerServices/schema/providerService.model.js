@@ -39,7 +39,7 @@ const providerServiceSchema = new Schema(
       required: true,
     },
     servicePhoto: {
-      type: String, // Cloudinary URL
+      type: String, // Local image URL
       default: null,
     },
     status: {

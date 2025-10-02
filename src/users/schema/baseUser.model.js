@@ -35,7 +35,7 @@ const baseUserSchema = new Schema(
       },
     },
     password: { type: String, required: true, minlength: 6 },
-    avatar: { type: String, default: "" }, // cloudinary url - optional
+    avatar: { type: String, default: "" }, // local image url - optional
     isPremiumMember: { type: Boolean, default: false },
     role: {
       type: String,

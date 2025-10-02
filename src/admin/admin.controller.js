@@ -1,7 +1,7 @@
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
-import { uploadToCloudinary } from "../utility/cloudinary.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import { Admin } from "./schema/admin.model.js";
 
 // Create Admin (Super Admin only)
@@ -22,7 +22,7 @@ const createAdmin = asyncHandler(async (req, res) => {
   let profileImageUrl = "";
   if (req.files?.profileImage?.[0]) {
     const profileImageLocalPath = req.files.profileImage[0].path;
-    const profileImage = await uploadToCloudinary(profileImageLocalPath);
+    const profileImage = await saveToLocal(profileImageLocalPath);
     if (profileImage) {
       profileImageUrl = profileImage.url;
     }
@@ -164,7 +164,7 @@ const updateAdminProfile = asyncHandler(async (req, res) => {
   // Handle profile image upload
   if (req.files?.profileImage?.[0]) {
     const profileImageLocalPath = req.files.profileImage[0].path;
-    const profileImage = await uploadToCloudinary(profileImageLocalPath);
+    const profileImage = await saveToLocal(profileImageLocalPath);
     if (profileImage) {
       admin.profileImage = profileImage.url;
     }
@@ -269,7 +269,7 @@ const updateAdmin = asyncHandler(async (req, res) => {
   // Handle profile image upload
   if (req.files?.profileImage?.[0]) {
     const profileImageLocalPath = req.files.profileImage[0].path;
-    const profileImage = await uploadToCloudinary(profileImageLocalPath);
+    const profileImage = await saveToLocal(profileImageLocalPath);
     if (profileImage) {
       admin.profileImage = profileImage.url;
     }

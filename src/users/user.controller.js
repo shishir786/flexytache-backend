@@ -1,7 +1,7 @@
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
-import { uploadToCloudinary } from "../utility/cloudinary.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import {
   combineNames,
   formatUserForResponse,
@@ -68,7 +68,7 @@ const updateAvatar = asyncHandler(async (req, res) => {
     throw new apiError(400, "Avatar file is required");
   }
 
-  const avatar = await uploadToCloudinary(avatarLocalPath);
+  const avatar = await saveToLocal(avatarLocalPath);
 
   if (!avatar.url) {
     throw new apiError(400, "Avatar upload failed");
@@ -98,20 +98,15 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
     throw new apiError(403, "Only providers can upload feature videos");
   }
 
-  // Upload video to Cloudinary with thumbnail generation
-  const videoUpload = await uploadToCloudinary(videoLocalPath, {
-    isVideo: true,
-    folder: "provider-videos",
-  });
+  // Upload video to local storage
+  const videoUpload = await saveToLocal(videoLocalPath);
 
   if (!videoUpload?.url) {
     throw new apiError(400, "Video upload failed");
   }
 
-  // Get thumbnail from Cloudinary's eager transformation or generate URL
-  const thumbnailUrl =
-    videoUpload.eager?.[0]?.secure_url ||
-    videoUpload.secure_url.replace(/\.[^/.]+$/, ".jpg");
+  // For videos, we'll use the same URL as thumbnail (or could implement thumbnail generation later)
+  const thumbnailUrl = videoUpload.url;
 
   // Update provider with feature video
   const updatedProvider = await Provider.findByIdAndUpdate(
@@ -119,11 +114,11 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
     {
       $set: {
         featureVideo: {
-          url: videoUpload.secure_url,
+          url: videoUpload.url,
           thumbnail: thumbnailUrl,
           title: title || "Feature Video",
           description: description || "",
-          duration: videoUpload.duration || 0,
+          duration: 0, // Duration detection can be implemented later
           uploadedAt: new Date(),
         },
       },

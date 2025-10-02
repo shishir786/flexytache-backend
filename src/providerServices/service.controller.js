@@ -3,7 +3,7 @@ import { ServiceCategory } from "../serviceCategories/schema/serviceCategory.mod
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
-import { uploadToCloudinary } from "../utility/cloudinary.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import { ProviderService } from "./schema/providerService.model.js";
 
 // Create a new service
@@ -39,12 +39,9 @@ const createService = asyncHandler(async (req, res) => {
   // Handle service photo upload
   let servicePhotoUrl = null;
   if (req.file) {
-    const uploadResult = await uploadToCloudinary(
-      req.file.path,
-      "service-photos"
-    );
+    const uploadResult = await saveToLocal(req.file.path);
     if (uploadResult) {
-      servicePhotoUrl = uploadResult.secure_url;
+      servicePhotoUrl = uploadResult.url;
     }
   }
 
@@ -215,12 +212,9 @@ const updateService = asyncHandler(async (req, res) => {
 
   // Handle service photo update
   if (req.file) {
-    const uploadResult = await uploadToCloudinary(
-      req.file.path,
-      "service-photos"
-    );
+    const uploadResult = await saveToLocal(req.file.path);
     if (uploadResult) {
-      updateData.servicePhoto = uploadResult.secure_url;
+      updateData.servicePhoto = uploadResult.url;
     }
   }
 

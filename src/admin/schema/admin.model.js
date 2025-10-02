@@ -30,7 +30,7 @@ const adminSchema = new Schema(
     },
     profileImage: {
       type: String,
-      default: "", // Cloudinary URL or empty string
+      default: "", // Local image URL or empty string
     },
     permissions: {
       type: [String],

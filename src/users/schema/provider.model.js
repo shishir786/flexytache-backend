@@ -27,7 +27,7 @@ const providerSchema = new Schema({
 
   // Provider media
   featureVideo: {
-    url: { type: String }, // Cloudinary video URL
+    url: { type: String }, // Local video URL
     thumbnail: { type: String }, // Video thumbnail URL
     title: { type: String, maxlength: 100 },
     description: { type: String, maxlength: 500 },

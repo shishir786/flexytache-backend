@@ -5,8 +5,8 @@ import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
-import { uploadToCloudinary } from "../utility/cloudinary.js";
 import emailService from "../utility/email-service.js";
+import { saveToLocal } from "../utility/local-storage.js";
 
 // Test email configuration
 const testEmail = asyncHandler(async (req, res) => {
@@ -101,7 +101,7 @@ const registerUser = asyncHandler(async (req, res) => {
   let avatar = null;
 
   if (avatarLocalPath) {
-    avatar = await uploadToCloudinary(avatarLocalPath);
+    avatar = await saveToLocal(avatarLocalPath);
     if (!avatar) {
       throw new apiError(500, "Avatar upload failed");
     }

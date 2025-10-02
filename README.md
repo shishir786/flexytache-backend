@@ -39,7 +39,7 @@ A **production-ready, feature-rich backend template** built with Node.js, Expres
 
 ### ☁️ **File Management**
 
-- **Cloudinary Integration**
+- **Local File Storage System**
 - **Multer File Upload Handling**
 - **Image Processing Pipeline**
 
@@ -124,7 +124,7 @@ src/
 │   ├── api-error.js         # Error handling
 │   ├── api-response.js      # Response formatting
 │   ├── async-handler.js     # Async error wrapper
-│   ├── cloudinary.js        # File upload service
+│   ├── local-storage.js     # Local file storage service
 │   ├── email-service.js     # Email service
 │   └── otp-service.js       # OTP generation & verification
 ├── db/                      # Database configuration
@@ -212,11 +212,6 @@ EMAIL_FROM=noreply@yourdomain.com
 # OTP Configuration
 OTP_SECRET=your_super_secret_otp_key_here
 
-# Cloudinary (Optional)
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-
 # CORS (Optional)
 CORS_ORIGIN=http://localhost:3000
 ```
@@ -285,7 +280,7 @@ docker run -p 2500:2500 your-app
 - **JWT** - Authentication
 - **Bcrypt** - Password hashing
 - **Nodemailer** - Email service
-- **Cloudinary** - File uploads
+- **Local Storage** - File uploads
 - **Jest** - Testing framework
 - **Multer** - File handling
 

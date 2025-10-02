@@ -12,10 +12,8 @@ import Provider from "../src/users/schema/provider.model.js";
 import User from "../src/users/schema/user.model.js";
 
 // Mock dependencies
-jest.mock("../src/utility/cloudinary.js", () => ({
-  uploadToCloudinary: jest
-    .fn()
-    .mockResolvedValue({ url: "http://example.com/avatar.jpg" }),
+jest.mock("../src/utility/local-storage.js", () => ({
+  saveToLocal: jest.fn().mockResolvedValue("/images/avatar.jpg"),
 }));
 
 jest.mock("../src/utility/async-handler.js", () => ({

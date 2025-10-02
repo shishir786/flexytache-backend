@@ -1,7 +1,7 @@
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
-import { uploadToCloudinary } from "../utility/cloudinary.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import { ServiceCategory } from "./schema/serviceCategory.model.js";
 
 // Create Service Category (Admin only)
@@ -18,7 +18,7 @@ const createServiceCategory = asyncHandler(async (req, res) => {
     throw new apiError(400, "Category icon image is required");
   }
 
-  const iconUpload = await uploadToCloudinary(iconLocalPath);
+  const iconUpload = await saveToLocal(iconLocalPath);
   if (!iconUpload) {
     throw new apiError(500, "Icon upload failed");
   }
@@ -129,7 +129,7 @@ const updateServiceCategory = asyncHandler(async (req, res) => {
   // Handle icon image upload (optional)
   const iconLocalPath = req.files?.icon?.[0]?.path;
   if (iconLocalPath) {
-    const iconUpload = await uploadToCloudinary(iconLocalPath);
+    const iconUpload = await saveToLocal(iconLocalPath);
     if (iconUpload) {
       category.icon = iconUpload.url;
     }
