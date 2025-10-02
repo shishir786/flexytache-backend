@@ -11,7 +11,7 @@ const createBooking = asyncHandler(async (req, res) => {
     bookingDate,
     location, // Can be string address or object with coordinates
     notes,
-  } = req.body;
+  } = req.body || {};
 
   const userId = req.user?._id;
 
@@ -34,7 +34,7 @@ const createBooking = asyncHandler(async (req, res) => {
   }
 
   // Get provider from service
-  const providerId = service.provider;
+  const providerId = service.createdBy;
 
   // Validate booking date is in the future
   const requestedDate = new Date(bookingDate);
@@ -49,7 +49,10 @@ const createBooking = asyncHandler(async (req, res) => {
     // If location is a string (typed address)
     locationData = {
       address: location,
-      coordinates: {},
+      coordinates: {
+        latitude: undefined,
+        longitude: undefined,
+      },
     };
   } else if (typeof location === "object") {
     // If location is an object (from map with coordinates)
@@ -60,6 +63,11 @@ const createBooking = asyncHandler(async (req, res) => {
         longitude: location.longitude || location.coordinates?.longitude,
       },
     };
+  }
+
+  // Validate locationData
+  if (!locationData || !locationData.address) {
+    throw new apiError(400, "Invalid location format");
   }
 
   const booking = await Booking.create({
@@ -157,11 +165,20 @@ const getBookingById = asyncHandler(async (req, res) => {
 // Update booking status
 const updateBookingStatus = asyncHandler(async (req, res) => {
   const { bookingId } = req.params;
-  const { status } = req.body;
+  const { status } = req.body || {};
   const userId = req.user?._id;
+  const userRole = req.user?.role;
 
   if (!bookingId || !status) {
     throw new apiError(400, "Booking ID and status are required");
+  }
+
+  // Only providers can update booking status
+  if (userRole !== "provider") {
+    throw new apiError(
+      403,
+      "Access denied. Only providers can update booking status"
+    );
   }
 
   const validStatuses = [
@@ -180,7 +197,7 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
     throw new apiError(404, "Booking not found");
   }
 
-  // Check authorization
+  // Check authorization - ensure this provider owns the booking
   if (booking.provider.toString() !== userId.toString()) {
     throw new apiError(403, "Not authorized to update this booking");
   }
@@ -195,12 +212,23 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
 // Cancel booking
 const cancelBooking = asyncHandler(async (req, res) => {
   const { bookingId } = req.params;
-  const { reason } = req.body;
+  const { reason, details } = req.body || {};
   const userId = req.user?._id;
 
   if (!bookingId) {
     throw new apiError(400, "Booking ID is required");
   }
+
+  // Predefined cancellation reasons for validation
+  const validCancellationReasons = [
+    "No longer need the service",
+    "Contractor is note doing the task as I asked",
+    "The cleaning needs are more than we originally discussed.",
+    "The cost is currently outside my budget.",
+    "There are some safety concerns I need to address first.",
+    "I can't provide access to the property as planned.",
+    "Other", // For custom reasons
+  ];
 
   const booking = await Booking.findById(bookingId);
   if (!booking) {
@@ -219,9 +247,17 @@ const cancelBooking = asyncHandler(async (req, res) => {
     throw new apiError(400, "Booking cannot be cancelled at this time");
   }
 
+  // Set cancellation reason - use provided reason or default
+  let cancellationReason = reason || "No reason provided";
+
+  // If details are provided (from the Details text area), append them
+  if (details && details.trim()) {
+    cancellationReason += ` - Additional details: ${details.trim()}`;
+  }
+
   booking.status = "cancelled";
   booking.cancelledBy = isUser ? "user" : "provider";
-  booking.cancellationReason = reason;
+  booking.cancellationReason = cancellationReason;
   booking.cancelledAt = new Date();
 
   await booking.save();
@@ -234,7 +270,7 @@ const cancelBooking = asyncHandler(async (req, res) => {
 // Add rating and review
 const addBookingRating = asyncHandler(async (req, res) => {
   const { bookingId } = req.params;
-  const { stars, review } = req.body;
+  const { stars, review } = req.body || {};
   const userId = req.user?._id;
 
   if (!bookingId || !stars) {
@@ -286,14 +322,23 @@ const addBookingRating = asyncHandler(async (req, res) => {
 
 // Get provider bookings
 const getProviderBookings = asyncHandler(async (req, res) => {
-  const providerId = req.user?._id;
+  const userId = req.user?._id;
+  const userRole = req.user?.role;
   const { status, page = 1, limit = 10 } = req.query;
 
-  if (!providerId) {
-    throw new apiError(401, "Provider not authenticated");
+  if (!userId) {
+    throw new apiError(401, "User not authenticated");
   }
 
-  const filter = { provider: providerId };
+  // Check if the authenticated user is a provider
+  if (userRole !== "provider") {
+    throw new apiError(
+      403,
+      "Access denied. Only providers can view provider bookings"
+    );
+  }
+
+  const filter = { provider: userId };
   if (status) {
     filter.status = status;
   }
@@ -321,11 +366,34 @@ const getProviderBookings = asyncHandler(async (req, res) => {
   );
 });
 
+// Get valid cancellation reasons for UI
+const getCancellationReasons = asyncHandler(async (req, res) => {
+  const cancellationReasons = [
+    "No longer need the service",
+    "Contractor is note doing the task as I asked",
+    "The cleaning needs are more than we originally discussed.",
+    "The cost is currently outside my budget.",
+    "There are some safety concerns I need to address first.",
+    "I can't provide access to the property as planned.",
+  ];
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        { reasons: cancellationReasons },
+        "Cancellation reasons retrieved successfully"
+      )
+    );
+});
+
 export {
   addBookingRating,
   cancelBooking,
   createBooking,
   getBookingById,
+  getCancellationReasons,
   getProviderBookings,
   getUserBookings,
   updateBookingStatus,

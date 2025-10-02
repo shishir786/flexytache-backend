@@ -388,7 +388,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     };
 
     const { accessToken, refreshToken: newRefreshToken } =
-      await generateAccessAndRefreshToken(user._id, userType);
+      await generateAccessAndRefreshToken(user);
 
     return res
       .status(200)
@@ -460,14 +460,12 @@ const forgotPassword = asyncHandler(async (req, res) => {
     throw new apiError(404, "User with this email does not exist");
   }
 
-  // Clean expired OTP records
   await PasswordReset.cleanExpiredOTPs();
 
   // Check for existing active OTP
   const existingOTP = await PasswordReset.findActiveOTP(email);
 
   if (existingOTP) {
-    // Check rate limiting based on existing attempts
     const rateLimit = otpService.validateAttemptRate(
       existingOTP.attempts,
       existingOTP.lastAttempt,
@@ -547,9 +545,6 @@ const verifyResetOTP = asyncHandler(async (req, res) => {
     throw new apiError(400, "OTP is required");
   }
 
-  // Find the PasswordReset record using OTP (we'll verify the hash)
-  // Since we can't directly search by hashed OTP, we need to get all active records
-  // and verify each one. In production, you might want to add an index or different approach
   const activeResets = await PasswordReset.find({
     otpExpiresAt: { $gt: new Date() },
     isUsed: false,
