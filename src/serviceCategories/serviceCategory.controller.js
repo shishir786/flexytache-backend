@@ -1,26 +1,39 @@
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
+import { uploadToCloudinary } from "../utility/cloudinary.js";
 import { ServiceCategory } from "./schema/serviceCategory.model.js";
 
 // Create Service Category (Admin only)
 const createServiceCategory = asyncHandler(async (req, res) => {
-  const { name, description, icon, sortOrder } = req.body;
+  const { name, sortOrder } = req.body;
 
   if (!name) {
     throw new apiError(400, "Category name is required");
   }
 
+  // Handle icon image upload
+  const iconLocalPath = req.files?.icon?.[0]?.path;
+  if (!iconLocalPath) {
+    throw new apiError(400, "Category icon image is required");
+  }
+
+  const iconUpload = await uploadToCloudinary(iconLocalPath);
+  if (!iconUpload) {
+    throw new apiError(500, "Icon upload failed");
+  }
+
+  // Generate slug for checking and creation
+  const generatedSlug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+
   // Check if category already exists
   const existingCategory = await ServiceCategory.findOne({
     $or: [
       { name: { $regex: new RegExp(`^${name}$`, "i") } },
-      {
-        slug: name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "_")
-          .replace(/^_|_$/g, ""),
-      },
+      { slug: generatedSlug },
     ],
   });
 
@@ -30,10 +43,9 @@ const createServiceCategory = asyncHandler(async (req, res) => {
 
   const category = await ServiceCategory.create({
     name,
-    description,
-    icon,
+    slug: generatedSlug,
+    icon: iconUpload.url,
     sortOrder: sortOrder || 0,
-    createdBy: req.user._id,
   });
 
   return res
@@ -45,16 +57,9 @@ const createServiceCategory = asyncHandler(async (req, res) => {
 
 // Get All Service Categories (Public)
 const getAllServiceCategories = asyncHandler(async (req, res) => {
-  const { includeInactive } = req.query;
-
-  let filter = {};
-  if (!includeInactive || includeInactive !== "true") {
-    filter.isActive = true;
-  }
-
-  const categories = await ServiceCategory.find(filter)
+  const categories = await ServiceCategory.find({})
     .sort({ sortOrder: 1, name: 1 })
-    .select("name slug description icon isActive sortOrder createdAt");
+    .select("name slug icon sortOrder createdAt");
 
   return res
     .status(200)
@@ -94,7 +99,7 @@ const getServiceCategory = asyncHandler(async (req, res) => {
 // Update Service Category (Admin only)
 const updateServiceCategory = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { name, description, icon, sortOrder, isActive } = req.body;
+  const { name, sortOrder } = req.body;
 
   const category = await ServiceCategory.findById(id);
   if (!category) {
@@ -103,16 +108,16 @@ const updateServiceCategory = asyncHandler(async (req, res) => {
 
   // Check if new name conflicts with existing category
   if (name && name !== category.name) {
+    const generatedSlug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
+
     const existingCategory = await ServiceCategory.findOne({
       _id: { $ne: id },
       $or: [
         { name: { $regex: new RegExp(`^${name}$`, "i") } },
-        {
-          slug: name
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "_")
-            .replace(/^_|_$/g, ""),
-        },
+        { slug: generatedSlug },
       ],
     });
 
@@ -121,12 +126,18 @@ const updateServiceCategory = asyncHandler(async (req, res) => {
     }
   }
 
+  // Handle icon image upload (optional)
+  const iconLocalPath = req.files?.icon?.[0]?.path;
+  if (iconLocalPath) {
+    const iconUpload = await uploadToCloudinary(iconLocalPath);
+    if (iconUpload) {
+      category.icon = iconUpload.url;
+    }
+  }
+
   // Update fields
   if (name !== undefined) category.name = name;
-  if (description !== undefined) category.description = description;
-  if (icon !== undefined) category.icon = icon;
   if (sortOrder !== undefined) category.sortOrder = sortOrder;
-  if (isActive !== undefined) category.isActive = isActive;
 
   await category.save();
 
@@ -160,29 +171,6 @@ const deleteServiceCategory = asyncHandler(async (req, res) => {
     .json(new apiResponse(200, {}, "Service category deleted successfully"));
 });
 
-// Toggle Category Status (Admin only)
-const toggleCategoryStatus = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-
-  const category = await ServiceCategory.findById(id);
-  if (!category) {
-    throw new apiError(404, "Service category not found");
-  }
-
-  category.isActive = !category.isActive;
-  await category.save();
-
-  return res
-    .status(200)
-    .json(
-      new apiResponse(
-        200,
-        category,
-        `Service category ${category.isActive ? "activated" : "deactivated"} successfully`
-      )
-    );
-});
-
 // Reorder Categories (Admin only)
 const reorderCategories = asyncHandler(async (req, res) => {
   const { categoryOrders } = req.body; // Array of { id, sortOrder }
@@ -209,6 +197,5 @@ export {
   getAllServiceCategories,
   getServiceCategory,
   reorderCategories,
-  toggleCategoryStatus,
   updateServiceCategory,
 };

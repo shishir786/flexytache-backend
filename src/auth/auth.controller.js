@@ -1,6 +1,5 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import { ServiceCategory } from "../serviceCategories/schema/serviceCategory.model.js";
 import { Provider } from "../users/schema/provider.model.js";
 import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
@@ -154,41 +153,33 @@ const upgradeToProvider = asyncHandler(async (req, res) => {
   }
 
   const {
-    serviceName,
-    serviceCategory,
-    experienceYears,
+    description,
     hourlyPrice,
-    serviceDescription,
-    serviceLocation, // This could be zipcode from UI
-    businessName,
-    businessType = "individual",
+    zipCode,
+    serviceRadius = 50, // Default 50 km/miles
+    city,
+    state,
+    address,
   } = req.body;
 
-  if (!serviceName || !serviceCategory || !experienceYears || !hourlyPrice) {
+  if (!description || !zipCode || !hourlyPrice) {
     throw new apiError(
       400,
-      "Service name, category, experience, and hourly price are required"
+      "Description, zipCode, and hourlyPrice are required"
     );
   }
 
-  // Validate service category exists and is active
-  const categoryExists = await ServiceCategory.findOne({
-    _id: serviceCategory,
-    isActive: true,
-  });
-
-  if (!categoryExists) {
-    throw new apiError(400, "Invalid or inactive service category");
-  }
-
-  // Parse location data (zipcode from UI)
-  let locationData = {};
-  if (serviceLocation) {
-    locationData = {
-      zipCode: serviceLocation,
-      serviceRadius: 50, // default from UI "150 Miles from"
-    };
-  }
+  // Parse location data
+  const locationData = {
+    zipCode,
+    city: city || "",
+    state: state || "",
+    address: address || "",
+    coordinates: {
+      latitude: null,
+      longitude: null,
+    },
+  };
 
   // Use transaction to ensure data consistency
   const session = await mongoose.startSession();
@@ -196,41 +187,40 @@ const upgradeToProvider = asyncHandler(async (req, res) => {
 
   try {
     // Create provider with existing user data + provider-specific data
-    const newProvider = await Provider.create(
-      [
-        {
-          // Copy all base user data
-          fullname: existingUser.fullname,
-          email: existingUser.email,
-          mobile: existingUser.mobile,
-          password: existingUser.password, // Already hashed
-          avatar: existingUser.avatar,
-          isPremiumMember: existingUser.isPremiumMember,
-          role: "provider", // Set role to provider
+    const providerData = {
+      // Copy all base user data
+      fullname: existingUser.fullname,
+      email: existingUser.email,
+      mobile: existingUser.mobile,
+      password: existingUser.password, // Already hashed - will bypass validation
+      avatar: existingUser.avatar,
+      isPremiumMember: existingUser.isPremiumMember,
+      role: "provider", // Set role to provider
 
-          // Provider-specific fields
-          payouts: 0,
-          services: [], // Will be populated when they create actual services
+      // Provider-specific fields
+      payouts: 0,
+      services: [], // Will be populated when they create actual services
 
-          // Store initial service intent (can be used to create first service)
-          initialService: {
-            name: serviceName,
-            category: serviceCategory,
-            experienceYears: parseInt(experienceYears),
-            hourlyPrice: parseFloat(hourlyPrice),
-            description: serviceDescription || "",
-            location: locationData,
-          },
+      // Basic provider information
+      description: description,
+      hourlyPrice: parseFloat(hourlyPrice),
+      location: locationData,
+      serviceRadius: parseInt(serviceRadius),
+    };
 
-          // Business information
-          businessInfo: {
-            businessName: businessName || existingUser.fullname,
-            businessType: businessType,
-          },
-        },
-      ],
-      { session }
-    );
+    // Add timestamps for MongoDB raw insertion
+    const now = new Date();
+    providerData.createdAt = now;
+    providerData.updatedAt = now;
+
+    // Use MongoDB raw collection to completely bypass Mongoose middleware
+    const insertResult = await Provider.collection.insertOne(providerData, {
+      session,
+    });
+
+    if (!insertResult.insertedId) {
+      throw new apiError(500, "Failed to create provider");
+    }
 
     // Delete the original User record to prevent duplicate logins
     await User.findByIdAndDelete(existingUser._id, { session });
@@ -238,9 +228,9 @@ const upgradeToProvider = asyncHandler(async (req, res) => {
     // Commit the transaction
     await session.commitTransaction();
 
-    const createdProvider = await Provider.findById(newProvider[0]._id).select(
-      "-password -refreshToken"
-    );
+    const createdProvider = await Provider.findById(
+      insertResult.insertedId
+    ).select("-password -refreshToken");
 
     if (!createdProvider) {
       throw new apiError(500, "Provider creation failed");

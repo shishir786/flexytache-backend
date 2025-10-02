@@ -8,6 +8,7 @@ The admin management system provides a complete solution for managing administra
 - **Role-Based Access Control**: Multiple admin levels with granular permissions
 - **JWT Authentication**: Secure token-based authentication for admin routes
 - **Permission Management**: Fine-grained control over admin capabilities
+- **Super Admin Seeder**: Essential utility to create initial super admin
 
 ## Admin Model
 
@@ -165,11 +166,26 @@ router.post(
 );
 ```
 
-## Manual Admin Setup
+## Super Admin Setup
 
-Since seeder files have been removed, you'll need to create admin accounts manually:
+### Quick Setup with Seeder
 
-### Create Initial Admin Account
+The easiest way to create your initial super admin:
+
+```bash
+npm run admin:seed
+```
+
+**Default Credentials:**
+
+- Email: `admin@example.com`
+- Password: `Admin@123`
+
+⚠️ **Important**: Change the password immediately after first login!
+
+### Manual Admin Setup (Alternative)
+
+If you prefer manual setup, you can create admin accounts manually:
 
 1. **Direct Database Method:**
    - Use MongoDB Compass or database CLI

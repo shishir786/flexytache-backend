@@ -1,9 +1,4 @@
 {
-  "preset": "default",
-  "extensionsToTreatAsEsm": [".js"],
-  "globals": {
-    "NODE_OPTIONS": "--experimental-vm-modules"
-  },
   "testEnvironment": "node",
   "testMatch": ["**/test/**/*.spec.js", "**/test/**/*.test.js"],
   "collectCoverageFrom": [

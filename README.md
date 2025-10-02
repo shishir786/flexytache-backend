@@ -77,13 +77,27 @@ nano .env
 # Use MongoDB Atlas connection string in .env
 ```
 
-### **4. Run Development Server**
+### **4. Create Initial Admin**
+
+```bash
+# Create the first super admin account
+npm run admin:seed
+```
+
+**Default Admin Credentials:**
+
+- Email: `admin@example.com`
+- Password: `Admin@123`
+
+⚠️ **Important**: Change the password after first login!
+
+### **5. Run Development Server**
 
 ```bash
 npm run dev
 ```
 
-### **5. Run Tests**
+### **6. Run Tests**
 
 ```bash
 npm test

@@ -4,48 +4,36 @@ import baseUserSchema from "./baseUser.model.js";
 // Provider-specific schema
 const providerSchema = new Schema({
   payouts: { type: Number, default: 0 },
-  services: [{ type: Schema.Types.ObjectId, ref: "Service" }],
+  services: [{ type: Schema.Types.ObjectId, ref: "ProviderService" }],
 
-  // Store initial service information when upgrading to provider
-  initialService: {
-    name: { type: String },
-    category: {
-      type: Schema.Types.ObjectId,
-      ref: "ServiceCategory",
-    },
-    experienceYears: { type: Number, min: 0, max: 50 },
-    hourlyPrice: { type: Number, min: 0 },
-    description: { type: String, maxlength: 1000 },
-    location: {
-      address: { type: String },
-      city: { type: String },
-      state: { type: String },
-      zipCode: { type: String },
-      coordinates: {
-        latitude: { type: Number },
-        longitude: { type: Number },
-      },
-      serviceRadius: { type: Number, default: 50 }, // miles
+  // Basic provider information
+  description: { type: String, maxlength: 1000 }, // About the provider
+  hourlyPrice: { type: Number, min: 0 }, // Provider's hourly rate
+  location: {
+    address: { type: String },
+    city: { type: String },
+    state: { type: String },
+    zipCode: { type: String },
+    coordinates: {
+      latitude: { type: Number },
+      longitude: { type: Number },
     },
   },
-
-  // Provider business information
-  businessInfo: {
-    businessName: { type: String },
-    businessType: {
-      type: String,
-      enum: ["individual", "small_business", "company"],
-      default: "individual",
-    },
-    businessLicense: { type: String },
-    insuranceInfo: { type: String },
-    taxId: { type: String },
-  },
+  serviceRadius: { type: Number, default: 50 }, // How far they will travel (in miles/km)
 
   // Provider status & verification
   isVerified: { type: Boolean, default: false },
   verificationDate: { type: Date },
-  verificationDocuments: [{ type: String }], // cloudinary URLs
+
+  // Provider media
+  featureVideo: {
+    url: { type: String }, // Cloudinary video URL
+    thumbnail: { type: String }, // Video thumbnail URL
+    title: { type: String, maxlength: 100 },
+    description: { type: String, maxlength: 500 },
+    duration: { type: Number }, // duration in seconds
+    uploadedAt: { type: Date, default: Date.now },
+  },
 
   // Ratings & reviews
   averageRating: { type: Number, default: 0, min: 0, max: 5 },
@@ -92,15 +80,14 @@ providerSchema.methods.updateCompletionRate = function () {
 // Virtual for profile completion percentage
 providerSchema.virtual("profileCompletion").get(function () {
   let completedFields = 0;
-  let totalFields = 7;
+  let totalFields = 6; // Updated based on new structure
 
   if (this.avatar) completedFields++;
-  if (this.initialService?.description) completedFields++;
-  if (this.businessInfo?.businessName) completedFields++;
-  if (this.initialService?.location?.zipCode) completedFields++;
-  if (this.verificationDocuments?.length > 0) completedFields++;
-  if (this.preferences?.minBookingPrice !== undefined) completedFields++;
-  if (this.initialService?.hourlyPrice) completedFields++;
+  if (this.description) completedFields++;
+  if (this.hourlyPrice) completedFields++;
+  if (this.location?.zipCode) completedFields++;
+  if (this.serviceRadius) completedFields++;
+  if (this.featureVideo?.url) completedFields++;
 
   return Math.round((completedFields / totalFields) * 100);
 });

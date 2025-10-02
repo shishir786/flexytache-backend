@@ -1,77 +1,72 @@
+import mongoose from "mongoose";
+import { ServiceCategory } from "../serviceCategories/schema/serviceCategory.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { uploadToCloudinary } from "../utility/cloudinary.js";
-import { Service } from "./schema/service.model.js";
+import { ProviderService } from "./schema/providerService.model.js";
 
 // Create a new service
 const createService = asyncHandler(async (req, res) => {
-  const {
-    name,
-    description,
-    category,
-    subcategory,
-    pricing,
-    duration,
-    availability,
-    location,
-    requirements,
-    tags,
-  } = req.body;
+  const { title, price, category, details, status = "pending" } = req.body;
 
   const userId = req.user?._id;
+  const userRole = req.user?.role;
 
+  // Check if user is authenticated and is a provider
   if (!userId) {
     throw new apiError(401, "User not authenticated");
   }
 
-  if (
-    !name ||
-    !description ||
-    !category ||
-    !pricing?.basePrice ||
-    !duration?.estimated
-  ) {
-    throw new apiError(400, "Missing required service details");
+  if (userRole !== "provider") {
+    throw new apiError(403, "Only providers can create services");
   }
 
-  // Handle image uploads if provided
-  let mediaImages = [];
-  if (req.files?.images) {
-    const imageFiles = Array.isArray(req.files.images)
-      ? req.files.images
-      : [req.files.images];
+  // Validate required fields
+  if (!title || !price || !category || !details) {
+    throw new apiError(
+      400,
+      "Missing required fields: title, price, category, and details are required"
+    );
+  }
 
-    for (const file of imageFiles) {
-      const uploadResult = await uploadToCloudinary(file.tempFilePath);
-      if (uploadResult) {
-        mediaImages.push({
-          url: uploadResult.secure_url,
-          description: file.originalname,
-        });
-      }
+  // Validate that category exists
+  const categoryExists = await ServiceCategory.findById(category);
+  if (!categoryExists) {
+    throw new apiError(400, "Invalid service category");
+  }
+
+  // Handle service photo upload
+  let servicePhotoUrl = null;
+  if (req.file) {
+    const uploadResult = await uploadToCloudinary(
+      req.file.path,
+      "service-photos"
+    );
+    if (uploadResult) {
+      servicePhotoUrl = uploadResult.secure_url;
     }
   }
 
-  const service = await Service.create({
-    name,
-    description,
+  // Create pricing object
+  const pricingData = {
+    type: "fixed", // Default to fixed pricing
+    basePrice: parseFloat(price),
+    currency: "EUR", // Default currency
+  };
+
+  const service = await ProviderService.create({
+    name: title,
+    description: details,
     category,
-    subcategory,
-    pricing,
-    duration,
-    availability,
-    location,
-    requirements,
-    media: {
-      images: mediaImages,
-      thumbnailImage: mediaImages.length > 0 ? mediaImages[0].url : null,
-    },
-    tags: Array.isArray(tags)
-      ? tags
-      : tags?.split(",").map((tag) => tag.trim()),
+    pricing: pricingData,
+    status,
     createdBy: userId,
+    servicePhoto: servicePhotoUrl, // Add photo URL if uploaded
   });
+
+  // Populate category information for response
+  await service.populate("category", "name slug icon");
 
   return res
     .status(201)
@@ -82,43 +77,26 @@ const createService = asyncHandler(async (req, res) => {
 const getAllServices = asyncHandler(async (req, res) => {
   const {
     category,
-    city,
-    pincode,
     page = 1,
     limit = 10,
     sortBy = "createdAt",
     sortOrder = "desc",
     search,
-    isPopular,
-    isFeatured,
+    status, // Remove default value to show all services by default
     minPrice,
     maxPrice,
   } = req.query;
 
   // Build filter object
-  const filter = {
-    isActive: true,
-    approvalStatus: "approved",
-  };
+  const filter = {};
+
+  // Only filter by status if explicitly provided
+  if (status) {
+    filter.status = status;
+  }
 
   if (category) {
     filter.category = category;
-  }
-
-  if (city) {
-    filter["location.serviceAreas.city"] = { $regex: city, $options: "i" };
-  }
-
-  if (pincode) {
-    filter["location.serviceAreas.pincode"] = pincode;
-  }
-
-  if (isPopular === "true") {
-    filter.isPopular = true;
-  }
-
-  if (isFeatured === "true") {
-    filter.isFeatured = true;
   }
 
   if (minPrice || maxPrice) {
@@ -127,22 +105,26 @@ const getAllServices = asyncHandler(async (req, res) => {
     if (maxPrice) filter["pricing.basePrice"].$lte = parseFloat(maxPrice);
   }
 
-  // Text search
+  // Text search on name and description
   if (search) {
-    filter.$text = { $search: search };
+    filter.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { description: { $regex: search, $options: "i" } },
+    ];
   }
 
   // Sort object
   const sort = {};
   sort[sortBy] = sortOrder === "desc" ? -1 : 1;
 
-  const services = await Service.find(filter)
+  const services = await ProviderService.find(filter)
     .populate("createdBy", "fullname email")
+    .populate("category", "name slug icon")
     .sort(sort)
     .limit(limit * 1)
     .skip((page - 1) * limit);
 
-  const total = await Service.countDocuments(filter);
+  const total = await ProviderService.countDocuments(filter);
 
   return res.status(200).json(
     new apiResponse(
@@ -166,9 +148,14 @@ const getServiceById = asyncHandler(async (req, res) => {
     throw new apiError(400, "Service ID is required");
   }
 
-  const service = await Service.findById(serviceId)
+  // Validate ObjectId format to prevent CastError
+  if (!mongoose.Types.ObjectId.isValid(serviceId)) {
+    throw new apiError(400, "Invalid service ID format");
+  }
+
+  const service = await ProviderService.findById(serviceId)
     .populate("createdBy", "fullname email")
-    .populate("providers", "fullname email avatar ratings");
+    .populate("category", "name slug icon");
 
   if (!service) {
     throw new apiError(404, "Service not found");
@@ -183,12 +170,18 @@ const getServiceById = asyncHandler(async (req, res) => {
 const updateService = asyncHandler(async (req, res) => {
   const { serviceId } = req.params;
   const userId = req.user?._id;
+  const userRole = req.user?.role;
+
+  // Check if user is a provider
+  if (userRole !== "provider") {
+    throw new apiError(403, "Only providers can update services");
+  }
 
   if (!serviceId) {
     throw new apiError(400, "Service ID is required");
   }
 
-  const service = await Service.findById(serviceId);
+  const service = await ProviderService.findById(serviceId);
   if (!service) {
     throw new apiError(404, "Service not found");
   }
@@ -198,45 +191,46 @@ const updateService = asyncHandler(async (req, res) => {
     throw new apiError(403, "Not authorized to update this service");
   }
 
-  const updateData = { ...req.body };
+  const { title, price, category, details, status } = req.body;
 
-  // Handle new image uploads
-  if (req.files?.images) {
-    const imageFiles = Array.isArray(req.files.images)
-      ? req.files.images
-      : [req.files.images];
-    const newImages = [];
-
-    for (const file of imageFiles) {
-      const uploadResult = await uploadToCloudinary(file.tempFilePath);
-      if (uploadResult) {
-        newImages.push({
-          url: uploadResult.secure_url,
-          description: file.originalname,
-        });
-      }
+  // Build update object with only allowed fields
+  const updateData = {};
+  if (title) updateData.name = title;
+  if (details) updateData.description = details;
+  if (category) {
+    // Validate category exists
+    const categoryExists = await ServiceCategory.findById(category);
+    if (!categoryExists) {
+      throw new apiError(400, "Invalid service category");
     }
-
-    updateData.media = {
-      ...service.media,
-      images: [...service.media.images, ...newImages],
+    updateData.category = category;
+  }
+  if (price) {
+    updateData.pricing = {
+      ...service.pricing,
+      basePrice: parseFloat(price),
     };
+  }
+  if (status) updateData.status = status;
 
-    if (!updateData.media.thumbnailImage && newImages.length > 0) {
-      updateData.media.thumbnailImage = newImages[0].url;
+  // Handle service photo update
+  if (req.file) {
+    const uploadResult = await uploadToCloudinary(
+      req.file.path,
+      "service-photos"
+    );
+    if (uploadResult) {
+      updateData.servicePhoto = uploadResult.secure_url;
     }
   }
 
-  // Handle tags
-  if (updateData.tags && typeof updateData.tags === "string") {
-    updateData.tags = updateData.tags.split(",").map((tag) => tag.trim());
-  }
-
-  const updatedService = await Service.findByIdAndUpdate(
+  const updatedService = await ProviderService.findByIdAndUpdate(
     serviceId,
     updateData,
     { new: true, runValidators: true }
-  );
+  )
+    .populate("createdBy", "fullname email")
+    .populate("category", "name slug icon");
 
   return res
     .status(200)
@@ -247,12 +241,18 @@ const updateService = asyncHandler(async (req, res) => {
 const deleteService = asyncHandler(async (req, res) => {
   const { serviceId } = req.params;
   const userId = req.user?._id;
+  const userRole = req.user?.role;
+
+  // Check if user is a provider
+  if (userRole !== "provider") {
+    throw new apiError(403, "Only providers can delete services");
+  }
 
   if (!serviceId) {
     throw new apiError(400, "Service ID is required");
   }
 
-  const service = await Service.findById(serviceId);
+  const service = await ProviderService.findById(serviceId);
   if (!service) {
     throw new apiError(404, "Service not found");
   }
@@ -262,9 +262,8 @@ const deleteService = asyncHandler(async (req, res) => {
     throw new apiError(403, "Not authorized to delete this service");
   }
 
-  // Soft delete by setting isActive to false
-  service.isActive = false;
-  await service.save();
+  // Delete the service permanently
+  await ProviderService.findByIdAndDelete(serviceId);
 
   return res
     .status(200)
@@ -280,20 +279,19 @@ const getServicesByCategory = asyncHandler(async (req, res) => {
     throw new apiError(400, "Category is required");
   }
 
-  const services = await Service.find({
+  const services = await ProviderService.find({
     category,
-    isActive: true,
-    approvalStatus: "approved",
+    status: "completed",
   })
     .populate("createdBy", "fullname email")
-    .sort({ "ratings.average": -1, createdAt: -1 })
+    .populate("category", "name slug icon")
+    .sort({ createdAt: -1 })
     .limit(limit * 1)
     .skip((page - 1) * limit);
 
-  const total = await Service.countDocuments({
+  const total = await ProviderService.countDocuments({
     category,
-    isActive: true,
-    approvalStatus: "approved",
+    status: "completed",
   });
 
   return res.status(200).json(
@@ -310,11 +308,15 @@ const getServicesByCategory = asyncHandler(async (req, res) => {
   );
 });
 
-// Get popular services
+// Get popular services (most recent active services)
 const getPopularServices = asyncHandler(async (req, res) => {
   const { limit = 10 } = req.query;
 
-  const services = await Service.findPopular(parseInt(limit));
+  const services = await ProviderService.find({ status: "completed" })
+    .populate("category", "name slug icon")
+    .populate("createdBy", "fullname email")
+    .sort({ createdAt: -1 })
+    .limit(parseInt(limit));
 
   return res
     .status(200)
@@ -323,30 +325,13 @@ const getPopularServices = asyncHandler(async (req, res) => {
     );
 });
 
-// Get services by location
+// Get services by location (removed - location functionality not available in simplified model)
+// This function is deprecated as location fields were removed
 const getServicesByLocation = asyncHandler(async (req, res) => {
-  const { city, pincode } = req.query;
-  const { page = 1, limit = 10 } = req.query;
-
-  if (!city && !pincode) {
-    throw new apiError(400, "City or pincode is required");
-  }
-
-  const services = await Service.findByLocation(city, pincode)
-    .populate("createdBy", "fullname email")
-    .sort({ "ratings.average": -1, createdAt: -1 })
-    .limit(limit * 1)
-    .skip((page - 1) * limit);
-
-  return res
-    .status(200)
-    .json(
-      new apiResponse(
-        200,
-        services,
-        "Services by location retrieved successfully"
-      )
-    );
+  throw new apiError(
+    400,
+    "Location-based search is not available. Use category or general search instead."
+  );
 });
 
 // Search services
@@ -357,21 +342,22 @@ const searchServices = asyncHandler(async (req, res) => {
     throw new apiError(400, "Search query is required");
   }
 
-  const services = await Service.find({
-    $text: { $search: query },
-    isActive: true,
-    approvalStatus: "approved",
-  })
+  const searchFilter = {
+    status: "completed",
+    $or: [
+      { name: { $regex: query, $options: "i" } },
+      { description: { $regex: query, $options: "i" } },
+    ],
+  };
+
+  const services = await ProviderService.find(searchFilter)
     .populate("createdBy", "fullname email")
-    .sort({ score: { $meta: "textScore" } })
+    .populate("category", "name slug icon")
+    .sort({ createdAt: -1 })
     .limit(limit * 1)
     .skip((page - 1) * limit);
 
-  const total = await Service.countDocuments({
-    $text: { $search: query },
-    isActive: true,
-    approvalStatus: "approved",
-  });
+  const total = await ProviderService.countDocuments(searchFilter);
 
   return res.status(200).json(
     new apiResponse(
@@ -387,26 +373,33 @@ const searchServices = asyncHandler(async (req, res) => {
   );
 });
 
-// Get user's services
+// Get user's services (Provider only)
 const getUserServices = asyncHandler(async (req, res) => {
   const userId = req.user?._id;
+  const userRole = req.user?.role;
   const { page = 1, limit = 10, status } = req.query;
 
   if (!userId) {
     throw new apiError(401, "User not authenticated");
   }
 
-  const filter = { createdBy: userId };
-  if (status) {
-    filter.approvalStatus = status;
+  // Check if user is a provider
+  if (userRole !== "provider") {
+    throw new apiError(403, "Only providers can access their services");
   }
 
-  const services = await Service.find(filter)
+  const filter = { createdBy: userId };
+  if (status) {
+    filter.status = status;
+  }
+
+  const services = await ProviderService.find(filter)
+    .populate("category", "name slug icon")
     .sort({ createdAt: -1 })
     .limit(limit * 1)
     .skip((page - 1) * limit);
 
-  const total = await Service.countDocuments(filter);
+  const total = await ProviderService.countDocuments(filter);
 
   return res.status(200).json(
     new apiResponse(
@@ -422,15 +415,121 @@ const getUserServices = asyncHandler(async (req, res) => {
   );
 });
 
+// Update service status (for providers)
+const updateServiceStatus = asyncHandler(async (req, res) => {
+  const { serviceId } = req.params;
+  const { status } = req.body;
+  const userId = req.user?._id;
+  const userRole = req.user?.role;
+
+  // Check if user is a provider
+  if (userRole !== "provider") {
+    throw new apiError(403, "Only providers can update service status");
+  }
+
+  if (!serviceId) {
+    throw new apiError(400, "Service ID is required");
+  }
+
+  if (!status) {
+    throw new apiError(400, "Status is required");
+  }
+
+  // Validate status values
+  const validStatuses = ["pending", "in progress", "completed"];
+  if (!validStatuses.includes(status)) {
+    throw new apiError(
+      400,
+      "Invalid status value. Must be: pending, in progress, or completed"
+    );
+  }
+
+  const service = await ProviderService.findById(serviceId);
+  if (!service) {
+    throw new apiError(404, "Service not found");
+  }
+
+  // Check if user is authorized to update this service
+  if (service.createdBy.toString() !== userId.toString()) {
+    throw new apiError(403, "Not authorized to update this service");
+  }
+
+  // Update the status
+  service.status = status;
+  await service.save();
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, service, "Service status updated successfully"));
+});
+
+// Get bookings for a specific service (for providers)
+const getServiceBookings = asyncHandler(async (req, res) => {
+  const { serviceId } = req.params;
+  const { page = 1, limit = 10, status } = req.query;
+  const userRole = req.user?.role;
+  const userId = req.user?._id;
+
+  // Check if user is a provider
+  if (userRole !== "provider") {
+    throw new apiError(403, "Only providers can view service bookings");
+  }
+
+  if (!serviceId) {
+    throw new apiError(400, "Service ID is required");
+  }
+
+  // Verify the service belongs to the provider
+  const service = await ProviderService.findById(serviceId);
+  if (!service) {
+    throw new apiError(404, "Service not found");
+  }
+
+  if (service.createdBy.toString() !== userId.toString()) {
+    throw new apiError(403, "Not authorized to view bookings for this service");
+  }
+
+  // Build filter
+  const filter = { service: serviceId };
+  if (status) {
+    filter.status = status;
+  }
+
+  // Get bookings
+  const bookings = await Booking.find(filter)
+    .populate("user", "fullname email phone")
+    .populate("service", "name description")
+    .sort({ createdAt: -1 })
+    .limit(limit * 1)
+    .skip((page - 1) * limit);
+
+  const total = await Booking.countDocuments(filter);
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        bookings,
+        totalPages: Math.ceil(total / limit),
+        currentPage: parseInt(page),
+        total,
+      },
+      "Service bookings retrieved successfully"
+    )
+  );
+});
+
 export {
   createService,
   deleteService,
   getAllServices,
   getPopularServices,
+  getServiceBookings,
   getServiceById,
   getServicesByCategory,
   getServicesByLocation,
   getUserServices,
   searchServices,
   updateService,
+  updateServiceStatus,
 };

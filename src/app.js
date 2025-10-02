@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 
+
 const app = express();
 
 app.use(
@@ -34,5 +35,7 @@ app.use(`${prefix}/users`, userRouter);
 app.use(`${prefix}/bookings`, bookingRouter);
 app.use(`${prefix}/services`, serviceRouter);
 app.use(`${prefix}/service-categories`, serviceCategoryRouter);
+
+
 
 export default app;

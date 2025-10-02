@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
+
 import {
   changePassword,
   forgotPassword,
@@ -21,6 +22,7 @@ const router = Router();
 router
   .route("/register")
   .post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser);
+
 
 router.route("/login").post(login);
 router.route("/refresh-token").post(refreshAccessToken);

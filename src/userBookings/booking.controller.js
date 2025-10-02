@@ -1,5 +1,4 @@
-import { Service } from "../providerServices/schema/service.model.js";
-import { User } from "../users/schema/user.model.js";
+import { ProviderService } from "../providerServices/schema/providerService.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
@@ -7,8 +6,12 @@ import { Booking } from "./schema/booking.model.js";
 
 // Create a new booking
 const createBooking = asyncHandler(async (req, res) => {
-  const { serviceId, providerId, bookingDate, timeSlot, location, notes } =
-    req.body;
+  const {
+    serviceId,
+    bookingDate,
+    location, // Can be string address or object with coordinates
+    notes,
+  } = req.body;
 
   const userId = req.user?._id;
 
@@ -16,52 +19,65 @@ const createBooking = asyncHandler(async (req, res) => {
     throw new apiError(401, "User not authenticated");
   }
 
-  if (!serviceId || !providerId || !bookingDate || !timeSlot) {
-    throw new apiError(400, "Missing required booking details");
+  // Only require serviceId, bookingDate, and location
+  if (!serviceId || !bookingDate || !location) {
+    throw new apiError(
+      400,
+      "Missing required fields: serviceId, bookingDate, and location"
+    );
   }
 
   // Check if service exists
-  const service = await Service.findById(serviceId);
+  const service = await ProviderService.findById(serviceId);
   if (!service) {
     throw new apiError(404, "Service not found");
   }
 
-  // Check if provider exists
-  const provider = await User.findById(providerId);
-  if (!provider) {
-    throw new apiError(404, "Provider not found");
-  }
+  // Get provider from service
+  const providerId = service.provider;
 
-  // Check if service is available at the requested time
+  // Validate booking date is in the future
   const requestedDate = new Date(bookingDate);
-  if (!service.isAvailableAt(requestedDate, timeSlot)) {
-    throw new apiError(400, "Service not available at the requested time");
+  const now = new Date();
+  if (requestedDate <= now) {
+    throw new apiError(400, "Booking date must be in the future");
   }
 
-  // Calculate pricing
-  const basePrice = service.calculatePrice(service.duration.estimated);
-  const taxes = Math.round(basePrice * 0.18); // 18% tax
-  const totalAmount = basePrice + taxes;
+  // Prepare location object
+  let locationData;
+  if (typeof location === "string") {
+    // If location is a string (typed address)
+    locationData = {
+      address: location,
+      coordinates: {},
+    };
+  } else if (typeof location === "object") {
+    // If location is an object (from map with coordinates)
+    locationData = {
+      address: location.address || "",
+      coordinates: {
+        latitude: location.latitude || location.coordinates?.latitude,
+        longitude: location.longitude || location.coordinates?.longitude,
+      },
+    };
+  }
 
   const booking = await Booking.create({
     user: userId,
     service: serviceId,
     provider: providerId,
     bookingDate: requestedDate,
-    timeSlot,
-    location,
-    pricing: {
-      basePrice,
-      taxes,
-      totalAmount,
-    },
-    notes,
+    location: locationData,
+    notes: notes || "",
+    // Default values - can be updated later
+    status: "pending",
+    paymentStatus: "pending",
   });
 
   const populatedBooking = await Booking.findById(booking._id)
-    .populate("user", "fullname email")
-    .populate("service", "name category duration")
-    .populate("provider", "fullname email");
+    .populate("user", "fullName email")
+    .populate("service", "title category pricing description")
+    .populate("provider", "fullName email");
 
   return res
     .status(201)
@@ -258,7 +274,7 @@ const addBookingRating = asyncHandler(async (req, res) => {
   await booking.save();
 
   // Update service rating
-  const service = await Service.findById(booking.service);
+  const service = await ProviderService.findById(booking.service);
   if (service) {
     await service.updateRating(stars);
   }

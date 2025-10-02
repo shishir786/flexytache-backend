@@ -18,25 +18,13 @@ const serviceCategorySchema = new Schema(
       lowercase: true,
       trim: true,
     },
-    description: {
-      type: String,
-      maxlength: 500,
-    },
     icon: {
-      type: String, // URL to category icon
-    },
-    isActive: {
-      type: Boolean,
-      default: true,
+      type: String, // Cloudinary URL for category icon image
+      required: true,
     },
     sortOrder: {
       type: Number,
       default: 0,
-    },
-    createdBy: {
-      type: Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
     },
   },
   {
@@ -44,13 +32,12 @@ const serviceCategorySchema = new Schema(
   }
 );
 
-// Index for faster queries
-// Note: slug index is already created by unique: true
-serviceCategorySchema.index({ isActive: 1, sortOrder: 1 });
+// Index for faster queries on sortOrder
+serviceCategorySchema.index({ sortOrder: 1 });
 
 // Pre-save middleware to generate slug
 serviceCategorySchema.pre("save", function (next) {
-  if (this.isModified("name")) {
+  if (this.isModified("name") || !this.slug) {
     this.slug = this.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
@@ -59,9 +46,9 @@ serviceCategorySchema.pre("save", function (next) {
   next();
 });
 
-// Static method to get active categories
-serviceCategorySchema.statics.getActiveCategories = function () {
-  return this.find({ isActive: true }).sort({ sortOrder: 1, name: 1 });
+// Static method to get all categories ordered by sortOrder
+serviceCategorySchema.statics.getAllCategories = function () {
+  return this.find({}).sort({ sortOrder: 1, name: 1 });
 };
 
 export const ServiceCategory = mongoose.model(

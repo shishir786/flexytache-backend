@@ -9,7 +9,7 @@ const bookingSchema = new Schema(
     },
     service: {
       type: Schema.Types.ObjectId,
-      ref: "Service",
+      ref: "ProviderService",
       required: true,
     },
     provider: {
@@ -21,14 +21,22 @@ const bookingSchema = new Schema(
       type: Date,
       required: true,
     },
-    timeSlot: {
-      startTime: {
+    location: {
+      // Can be filled by typing or using map coordinates
+      address: {
         type: String,
         required: true,
+        trim: true,
       },
-      endTime: {
-        type: String,
-        required: true,
+      coordinates: {
+        latitude: {
+          type: Number,
+          required: false, // Optional for map integration
+        },
+        longitude: {
+          type: Number,
+          required: false, // Optional for map integration
+        },
       },
     },
     status: {
@@ -36,55 +44,21 @@ const bookingSchema = new Schema(
       enum: ["pending", "confirmed", "in-progress", "completed", "cancelled"],
       default: "pending",
     },
-    location: {
-      address: {
-        type: String,
-        required: true,
-      },
-      city: {
-        type: String,
-        required: true,
-      },
-      state: {
-        type: String,
-        required: true,
-      },
-      pincode: {
-        type: String,
-        required: true,
-      },
-      coordinates: {
-        latitude: Number,
-        longitude: Number,
-      },
+    // Optional fields that can be added later
+    timeSlot: {
+      startTime: String,
+      endTime: String,
     },
     pricing: {
-      basePrice: {
-        type: Number,
-        required: true,
-      },
-      taxes: {
-        type: Number,
-        default: 0,
-      },
-      discount: {
-        type: Number,
-        default: 0,
-      },
-      totalAmount: {
-        type: Number,
-        required: true,
-      },
+      basePrice: Number,
+      taxes: { type: Number, default: 0 },
+      discount: { type: Number, default: 0 },
+      totalAmount: Number,
     },
     paymentStatus: {
       type: String,
       enum: ["pending", "paid", "failed", "refunded"],
       default: "pending",
-    },
-    paymentMethod: {
-      type: String,
-      enum: ["cash", "card", "wallet", "upi"],
-      default: "cash",
     },
     notes: {
       type: String,
@@ -96,13 +70,8 @@ const bookingSchema = new Schema(
         min: 1,
         max: 5,
       },
-      review: {
-        type: String,
-        trim: true,
-      },
-      ratedAt: {
-        type: Date,
-      },
+      review: String,
+      ratedAt: Date,
     },
     cancelledBy: {
       type: String,

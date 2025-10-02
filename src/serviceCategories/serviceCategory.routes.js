@@ -3,13 +3,13 @@ import {
   requirePermission,
   verifyAdminJWT,
 } from "../middlewares/adminAuth.middleware.js";
+import { upload } from "../middlewares/multer.middleware.js";
 import {
   createServiceCategory,
   deleteServiceCategory,
   getAllServiceCategories,
   getServiceCategory,
   reorderCategories,
-  toggleCategoryStatus,
   updateServiceCategory,
 } from "./serviceCategory.controller.js";
 
@@ -24,16 +24,21 @@ router.use(verifyAdminJWT); // All routes below require admin authentication
 
 router
   .route("/")
-  .post(requirePermission("manage_categories"), createServiceCategory);
+  .post(
+    requirePermission("manage_categories"),
+    upload.fields([{ name: "icon", maxCount: 1 }]),
+    createServiceCategory
+  );
 router
   .route("/:id")
-  .put(requirePermission("manage_categories"), updateServiceCategory);
+  .put(
+    requirePermission("manage_categories"),
+    upload.fields([{ name: "icon", maxCount: 1 }]),
+    updateServiceCategory
+  );
 router
   .route("/:id")
   .delete(requirePermission("manage_categories"), deleteServiceCategory);
-router
-  .route("/:id/toggle-status")
-  .patch(requirePermission("manage_categories"), toggleCategoryStatus);
 router
   .route("/reorder")
   .post(requirePermission("manage_categories"), reorderCategories);
