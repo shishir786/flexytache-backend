@@ -35,11 +35,12 @@ const baseUserSchema = new Schema(
       },
     },
     password: { type: String, required: true, minlength: 6 },
-    avatar: { type: String, default: "" }, // local image url - optional
+    avatar: { type: String, default: "" },
+    points: { type: Number, default: 0, min: 0 },
     isPremiumMember: { type: Boolean, default: false },
     role: {
       type: String,
-      enum: ["user", "provider", "admin"],
+      enum: ["user", "provider"],
       default: "user",
     },
     refreshToken: { type: String },
@@ -47,19 +48,19 @@ const baseUserSchema = new Schema(
   { timestamps: true }
 );
 
-// 🔒 Middleware: hash password before saving
+//  hash password before saving
 baseUserSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
 
-// ✅ Methods: password check
+//  password check
 baseUserSchema.methods.isPasswordCorrect = async function (password) {
   return await bcrypt.compare(password, this.password);
 };
 
-// ✅ Methods: JWT tokens
+// JWT tokens
 baseUserSchema.methods.generateAccessToken = function () {
   return jwt.sign(
     {

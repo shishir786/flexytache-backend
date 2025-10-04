@@ -27,26 +27,13 @@ const providerSchema = new Schema({
 
   // Provider media
   featureVideo: {
-    url: { type: String }, // Local video URL
-    thumbnail: { type: String }, // Video thumbnail URL
-    title: { type: String, maxlength: 100 },
-    description: { type: String, maxlength: 500 },
-    duration: { type: Number }, // duration in seconds
+    url: { type: String },
     uploadedAt: { type: Date, default: Date.now },
   },
 
   // Ratings & reviews
   averageRating: { type: Number, default: 0, min: 0, max: 5 },
   totalReviews: { type: Number, default: 0 },
-
-  // Provider preferences
-  preferences: {
-    minBookingPrice: { type: Number, default: 0 },
-    maxTravelDistance: { type: Number, default: 25 }, // miles
-    acceptsOnlineBookings: { type: Boolean, default: true },
-    requiresDeposit: { type: Boolean, default: false },
-    depositPercentage: { type: Number, default: 0, min: 0, max: 100 },
-  },
 
   // Performance metrics
   stats: {

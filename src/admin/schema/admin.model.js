@@ -42,6 +42,8 @@ const adminSchema = new Schema(
         "manage_payments",
         "manage_blogs",
         "manage_settings",
+        "manage_admins",
+        "view_admins"
       ],
     },
     lastLogin: {
@@ -61,6 +63,8 @@ const adminSchema = new Schema(
         "bookings",
         "categories",
         "blogs",
+        "admins",
+        "settings",
       ],
     },
     isActive: {

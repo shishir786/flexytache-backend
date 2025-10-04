@@ -85,7 +85,6 @@ const updateAvatar = asyncHandler(async (req, res) => {
 
 const uploadFeatureVideo = asyncHandler(async (req, res) => {
   const videoLocalPath = req.file?.path;
-  const { title, description } = req.body;
   const userId = req.user?._id;
 
   if (!videoLocalPath) {
@@ -105,9 +104,6 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
     throw new apiError(400, "Video upload failed");
   }
 
-  // For videos, we'll use the same URL as thumbnail (or could implement thumbnail generation later)
-  const thumbnailUrl = videoUpload.url;
-
   // Update provider with feature video
   const updatedProvider = await Provider.findByIdAndUpdate(
     userId,
@@ -115,10 +111,6 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
       $set: {
         featureVideo: {
           url: videoUpload.url,
-          thumbnail: thumbnailUrl,
-          title: title || "Feature Video",
-          description: description || "",
-          duration: 0, // Duration detection can be implemented later
           uploadedAt: new Date(),
         },
       },

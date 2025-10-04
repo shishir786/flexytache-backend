@@ -5,7 +5,6 @@ import asyncHandler from "../utility/async-handler.js";
 
 export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
   try {
-    // Get token from cookies or Authorization header
     const token =
       req.cookies?.accessToken ||
       req.header("Authorization")?.replace("Bearer ", "");
@@ -14,15 +13,12 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       throw new apiError(401, "Unauthorized access");
     }
 
-    // Verify token
     const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 
-    // Check if the token is for an admin
     if (decodedToken.role !== "admin") {
       throw new apiError(401, "Admin access required");
     }
 
-    // Find admin
     const admin = await Admin.findById(decodedToken?._id).select(
       "-password -refreshToken"
     );
@@ -31,7 +27,6 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       throw new apiError(401, "Invalid Access Token");
     }
 
-    // Check if admin is active
     if (!admin.isActive) {
       throw new apiError(401, "Admin account is deactivated");
     }
@@ -58,6 +53,34 @@ export const requirePermission = (permission) => {
     // Check if admin has the required permission
     if (!req.admin.permissions.includes(permission)) {
       throw new apiError(403, `Permission denied: ${permission} required`);
+    }
+
+    next();
+  });
+};
+
+// Middleware to check if admin has any of the specified permissions
+export const requireAnyPermission = (...permissions) => {
+  return asyncHandler(async (req, res, next) => {
+    if (!req.admin) {
+      throw new apiError(401, "Admin authentication required");
+    }
+
+    // Super admins have all permissions
+    if (req.admin.adminLevel === "super_admin") {
+      return next();
+    }
+
+    // Check if admin has any of the required permissions
+    const hasPermission = permissions.some((permission) =>
+      req.admin.permissions.includes(permission)
+    );
+
+    if (!hasPermission) {
+      throw new apiError(
+        403,
+        `Permission denied: One of [${permissions.join(", ")}] required`
+      );
     }
 
     next();

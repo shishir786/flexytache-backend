@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  requireAnyPermission,
   requirePermission,
   verifyAdminJWT,
 } from "../middlewares/adminAuth.middleware.js";
@@ -10,12 +11,15 @@ import {
   changeAdminPassword,
   createAdmin,
   deleteAdmin,
+  forgotAdminPassword,
   getAdminById,
   getAllAdmins,
   getCurrentAdmin,
+  resetAdminPassword,
   toggleAdminStatus,
   updateAdmin,
   updateAdminProfile,
+  verifyAdminResetOTP,
 } from "./admin.controller.js";
 
 const router = Router();
@@ -23,33 +27,42 @@ const router = Router();
 // Public routes (no authentication required)
 router.route("/login").post(adminLogin);
 
+// Password reset routes
+router.route("/forgot-password").post(forgotAdminPassword);
+router.route("/verify-reset-otp").post(verifyAdminResetOTP);
+router.route("/reset-password").post(resetAdminPassword);
+
 // Protected routes (admin authentication required)
 router.use(verifyAdminJWT); // All routes below require admin authentication
 
 router.route("/logout").post(adminLogout);
-router.route("/profile").get(getCurrentAdmin);
+
+// Routes for the currently authenticated admin's own profile
 router
-  .route("/update-profile")
+  .route("/me")
+  .get(getCurrentAdmin)
   .patch(
     upload.fields([{ name: "profileImage", maxCount: 1 }]),
     updateAdminProfile
   );
-router.route("/change-password").post(changeAdminPassword);
+router.route("/me/change-password").post(changeAdminPassword);
 
 // Admin management routes (require manage_admins permission)
 router
   .route("/create")
   .post(
-    requirePermission("manage_admins"),
+    requireAnyPermission("manage_admins", "view_admins"),
     upload.fields([{ name: "profileImage", maxCount: 1 }]),
     createAdmin
   );
 
-router.route("/all").get(requirePermission("manage_admins"), getAllAdmins);
+router
+  .route("/all")
+  .get(requireAnyPermission("manage_admins", "view_admins"), getAllAdmins);
 
 router
-  .route("/update-admin/:adminId")
-  .get(requirePermission("manage_admins"), getAdminById)
+  .route("/:adminId")
+  .get(requireAnyPermission("manage_admins", "view_admins"), getAdminById)
   .patch(
     requirePermission("manage_admins"),
     upload.fields([{ name: "profileImage", maxCount: 1 }]),
