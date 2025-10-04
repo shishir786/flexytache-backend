@@ -40,6 +40,8 @@ const adminSchema = new Schema(
         "manage_bookings",
         "manage_categories",
         "manage_payments",
+        "manage_blogs",
+        "manage_settings",
       ],
     },
     lastLogin: {
@@ -52,7 +54,14 @@ const adminSchema = new Schema(
     },
     managedSections: {
       type: [String],
-      default: ["users", "providers", "services", "bookings", "categories"],
+      default: [
+        "users",
+        "providers",
+        "services",
+        "bookings",
+        "categories",
+        "blogs",
+      ],
     },
     isActive: {
       type: Boolean,

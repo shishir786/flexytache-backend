@@ -1,12 +1,23 @@
+import jwt from "jsonwebtoken";
+import PasswordReset from "../auth/schema/password-reset.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
+import emailService from "../utility/email-service.js";
 import { saveToLocal } from "../utility/local-storage.js";
+import otpService from "../utility/otp-service.js";
 import { Admin } from "./schema/admin.model.js";
 
 // Create Admin (Super Admin only)
 const createAdmin = asyncHandler(async (req, res) => {
-  const { fullname, email, password, adminLevel, permissions } = req.body;
+  const {
+    fullname,
+    email,
+    password,
+    adminLevel,
+    permissions,
+    managedSections,
+  } = req.body;
 
   if (!fullname || !email || !password) {
     throw new apiError(400, "Fullname, email, and password are required");
@@ -33,12 +44,22 @@ const createAdmin = asyncHandler(async (req, res) => {
     email,
     password,
     profileImage: profileImageUrl,
+    managedSections: managedSections || [
+      "users",
+      "providers",
+      "services",
+      "bookings",
+      "categories",
+      "blogs",
+    ],
     adminLevel: adminLevel || "admin",
     permissions: permissions || [
       "manage_users",
       "manage_services",
       "manage_bookings",
       "manage_categories",
+      "manage_blogs",
+      "manage_settings",
     ],
   });
 
@@ -350,16 +371,252 @@ const toggleAdminStatus = asyncHandler(async (req, res) => {
     );
 });
 
+// Forgot Admin Password
+const forgotAdminPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    throw new apiError(400, "Email is required");
+  }
+
+  // Find admin by email
+  const admin = await Admin.findOne({ email });
+
+  if (!admin) {
+    throw new apiError(404, "Admin with this email does not exist");
+  }
+
+  // Check if admin is active
+  if (!admin.isActive) {
+    throw new apiError(403, "Admin account is deactivated");
+  }
+
+  await PasswordReset.cleanExpiredOTPs();
+
+  // Check for existing active OTP
+  const existingOTP = await PasswordReset.findActiveOTP(email);
+
+  if (existingOTP) {
+    const rateLimit = otpService.validateAttemptRate(
+      existingOTP.attempts,
+      existingOTP.lastAttempt,
+      5, // Max 5 attempts
+      15 // 15 minutes lockout
+    );
+
+    if (!rateLimit.allowed) {
+      throw new apiError(429, rateLimit.message);
+    }
+  }
+
+  // Generate new OTP
+  const otpData = otpService.generateOTPData(email);
+
+  // Delete any existing OTP for this email and create new one
+  await PasswordReset.deleteMany({ email });
+
+  const passwordReset = new PasswordReset({
+    email,
+    hashedOTP: otpData.hashedOTP,
+    otpCreatedAt: otpData.otpCreatedAt,
+    otpExpiresAt: otpData.otpExpiresAt,
+    attempts: 0,
+    isUsed: false,
+  });
+
+  await passwordReset.save();
+
+  // Send OTP email
+  try {
+    await emailService.sendOTPEmail(email, otpData.otp, admin.fullname);
+  } catch (error) {
+    console.error("Failed to send OTP email:", error);
+    throw new apiError(500, "Failed to send password reset email");
+  }
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        { email },
+        "Password reset OTP sent to your email address"
+      )
+    );
+});
+
+// Verify Admin Reset OTP
+const verifyAdminResetOTP = asyncHandler(async (req, res) => {
+  const { otp } = req.body;
+
+  if (!otp) {
+    throw new apiError(400, "OTP is required");
+  }
+
+  const activeResets = await PasswordReset.find({
+    otpExpiresAt: { $gt: new Date() },
+    isUsed: false,
+  });
+
+  let validReset = null;
+  let admin = null;
+
+  // Check each active reset to find matching OTP
+  for (const reset of activeResets) {
+    const isValidOTP = otpService.verifyOTP(otp, reset.email, reset.hashedOTP);
+    if (isValidOTP) {
+      validReset = reset;
+      break;
+    }
+  }
+
+  if (!validReset) {
+    throw new apiError(400, "Invalid or expired OTP");
+  }
+
+  // Find admin using the email from the valid reset
+  admin = await Admin.findOne({ email: validReset.email });
+
+  if (!admin) {
+    throw new apiError(404, "Admin not found");
+  }
+
+  if (!admin.isActive) {
+    throw new apiError(403, "Admin account is deactivated");
+  }
+
+  // Check rate limiting on the found reset record
+  const rateLimit = otpService.validateAttemptRate(
+    validReset.attempts,
+    validReset.lastAttempt,
+    5, // Max 5 attempts
+    15 // 15 minutes lockout
+  );
+
+  if (!rateLimit.allowed) {
+    throw new apiError(429, rateLimit.message);
+  }
+
+  // Update attempt count
+  validReset.attempts += 1;
+  validReset.lastAttempt = new Date();
+
+  // Mark OTP as used and save
+  validReset.isUsed = true;
+  await validReset.save();
+
+  // Generate reset token for admin
+  const resetToken = jwt.sign(
+    {
+      userId: admin._id,
+      email: admin.email,
+      userType: "admin",
+      purpose: "password-reset",
+    },
+    process.env.RESET_TOKEN_SECRET || process.env.ACCESS_TOKEN_SECRET,
+    { expiresIn: "15m" } // Reset token expires in 15 minutes
+  );
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        resetToken,
+        expiresIn: "15 minutes",
+        message: "OTP verified successfully",
+      },
+      "OTP verified. You can now reset your admin password."
+    )
+  );
+});
+
+// Reset Admin Password
+const resetAdminPassword = asyncHandler(async (req, res) => {
+  const { newPassword, confirmPassword } = req.body;
+
+  // Extract reset token from Authorization header
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new apiError(401, "Reset token is required in Authorization header");
+  }
+
+  const resetToken = authHeader.substring(7); // Remove "Bearer " prefix
+
+  if (!resetToken) {
+    throw new apiError(401, "Invalid or empty reset token");
+  }
+
+  if (!newPassword || !confirmPassword) {
+    throw new apiError(400, "New password and confirm password are required");
+  }
+
+  if (newPassword !== confirmPassword) {
+    throw new apiError(400, "New password and confirm password do not match");
+  }
+
+  if (newPassword.length < 6) {
+    throw new apiError(400, "Password must be at least 6 characters long");
+  }
+
+  // Verify reset token
+  let decoded;
+  try {
+    decoded = jwt.verify(
+      resetToken,
+      process.env.RESET_TOKEN_SECRET || process.env.ACCESS_TOKEN_SECRET
+    );
+  } catch (error) {
+    throw new apiError(401, "Invalid or expired reset token");
+  }
+
+  if (decoded.purpose !== "password-reset" || decoded.userType !== "admin") {
+    throw new apiError(401, "Invalid reset token");
+  }
+
+  // Find admin
+  const admin = await Admin.findById(decoded.userId);
+
+  if (!admin) {
+    throw new apiError(404, "Admin not found");
+  }
+
+  if (!admin.isActive) {
+    throw new apiError(403, "Admin account is deactivated");
+  }
+
+  // Update password
+  admin.password = newPassword;
+  await admin.save({ validateBeforeSave: false });
+
+  // Send confirmation email
+  try {
+    await emailService.sendPasswordResetConfirmation(
+      admin.email,
+      admin.fullname
+    );
+  } catch (error) {
+    console.error("Failed to send confirmation email:", error);
+    // Don't throw error here as password was already reset successfully
+  }
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, {}, "Admin password reset successfully"));
+});
+
 export {
   adminLogin,
   adminLogout,
   changeAdminPassword,
   createAdmin,
   deleteAdmin,
+  forgotAdminPassword,
   getAdminById,
   getAllAdmins,
   getCurrentAdmin,
+  resetAdminPassword,
   toggleAdminStatus,
   updateAdmin,
   updateAdminProfile,
+  verifyAdminResetOTP,
 };

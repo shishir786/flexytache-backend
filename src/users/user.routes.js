@@ -7,6 +7,7 @@ import {
   deleteUser,
   getOwnProviderProfile,
   getProviderProfile,
+  updateAvatar,
   updateUser,
   uploadFeatureVideo,
 } from "./user.controller.js";
@@ -16,6 +17,9 @@ const router = Router();
 // secured routes - only user profile management
 router.route("/current-user").get(verifyJWT, currentUser);
 router.route("/update-user").put(verifyJWT, updateUser);
+router
+  .route("/update-avatar")
+  .put(verifyJWT, upload.single("avatar"), updateAvatar);
 router.route("/delete-user").delete(verifyJWT, deleteUser);
 
 // Provider own profile route

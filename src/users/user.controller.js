@@ -68,15 +68,15 @@ const updateAvatar = asyncHandler(async (req, res) => {
     throw new apiError(400, "Avatar file is required");
   }
 
-  const avatar = await saveToLocal(avatarLocalPath);
+  const avatarUpload = await saveToLocal(avatarLocalPath);
 
-  if (!avatar.url) {
+  if (!avatarUpload?.url) {
     throw new apiError(400, "Avatar upload failed");
   }
 
   const user = await User.findByIdAndUpdate(
     req.user?._id,
-    { $set: { avatar: avatar.url } },
+    { $set: { avatar: avatarUpload.url } },
     { new: true }
   ).select("-password");
 

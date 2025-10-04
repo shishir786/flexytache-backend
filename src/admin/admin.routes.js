@@ -29,7 +29,7 @@ router.use(verifyAdminJWT); // All routes below require admin authentication
 router.route("/logout").post(adminLogout);
 router.route("/profile").get(getCurrentAdmin);
 router
-  .route("/profile")
+  .route("/update-profile")
   .patch(
     upload.fields([{ name: "profileImage", maxCount: 1 }]),
     updateAdminProfile
@@ -48,7 +48,7 @@ router
 router.route("/all").get(requirePermission("manage_admins"), getAllAdmins);
 
 router
-  .route("/:adminId")
+  .route("/update-admin/:adminId")
   .get(requirePermission("manage_admins"), getAdminById)
   .patch(
     requirePermission("manage_admins"),
