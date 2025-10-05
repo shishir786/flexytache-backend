@@ -75,7 +75,7 @@ const bookingSchema = new Schema(
     },
     cancelledBy: {
       type: String,
-      enum: ["user", "provider", "admin"],
+      enum: ["user", "provider"],
     },
     cancellationReason: {
       type: String,

@@ -47,6 +47,19 @@ const providerServiceSchema = new Schema(
       enum: ["pending", "in progress", "completed"],
       default: "pending",
     },
+
+    // Rating fields (updated by review system)
+    averageRating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+    totalReviews: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

@@ -2,7 +2,6 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 
-
 const app = express();
 
 app.use(
@@ -21,7 +20,9 @@ app.use(cookieParser());
 // todo: routes
 import adminRouter from "./admin/admin.routes.js";
 import authRoutes from "./auth/auth.routes.js";
+import noteRouter from "./notes/note.routes.js";
 import serviceRouter from "./providerServices/service.routes.js";
+import reviewRouter from "./reviews/review.routes.js";
 import serviceCategoryRouter from "./serviceCategories/serviceCategory.routes.js";
 import bookingRouter from "./userBookings/booking.routes.js";
 import userRouter from "./users/user.routes.js";
@@ -35,7 +36,7 @@ app.use(`${prefix}/users`, userRouter);
 app.use(`${prefix}/bookings`, bookingRouter);
 app.use(`${prefix}/services`, serviceRouter);
 app.use(`${prefix}/service-categories`, serviceCategoryRouter);
-
-
+app.use(`${prefix}/reviews`, reviewRouter);
+app.use(`${prefix}/notes`, noteRouter);
 
 export default app;
