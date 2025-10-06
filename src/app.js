@@ -20,7 +20,9 @@ app.use(cookieParser());
 // todo: routes
 import adminRouter from "./admin/admin.routes.js";
 import authRoutes from "./auth/auth.routes.js";
+import providerBookingRouter from "./providerBookings/providerBooking.routes.js";
 import noteRouter from "./notes/note.routes.js";
+
 import serviceRouter from "./providerServices/service.routes.js";
 import reviewRouter from "./reviews/review.routes.js";
 import serviceCategoryRouter from "./serviceCategories/serviceCategory.routes.js";
@@ -33,6 +35,7 @@ const prefix = "/api/v1";
 app.use(`${prefix}/admin`, adminRouter);
 app.use(`${prefix}/auth`, authRoutes);
 app.use(`${prefix}/users`, userRouter);
+app.use(`${prefix}/provider-bookings`, providerBookingRouter);
 app.use(`${prefix}/bookings`, bookingRouter);
 app.use(`${prefix}/services`, serviceRouter);
 app.use(`${prefix}/service-categories`, serviceCategoryRouter);

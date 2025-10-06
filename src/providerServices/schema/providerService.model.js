@@ -17,21 +17,10 @@ const providerServiceSchema = new Schema(
       ref: "ServiceCategory",
       required: true,
     },
-    pricing: {
-      type: {
-        type: String,
-        enum: ["fixed", "hourly", "per-service"],
-        default: "fixed",
-      },
-      basePrice: {
-        type: Number,
-        required: true,
-        min: 0,
-      },
-      currency: {
-        type: String,
-        default: "EUR",
-      },
+    pointsPrice: {
+      type: Number,
+      required: true,
+      min: 1, // Minimum 1 point
     },
     createdBy: {
       type: Schema.Types.ObjectId,
@@ -42,10 +31,10 @@ const providerServiceSchema = new Schema(
       type: String, // Local image URL
       default: null,
     },
-    status: {
-      type: String,
-      enum: ["pending", "in progress", "completed"],
-      default: "pending",
+    completedJobs: {
+      type: Number,
+      default: 0,
+      min: 0, // Number of jobs completed when both user and provider mark as complete
     },
 
     // Rating fields (updated by review system)
@@ -69,8 +58,14 @@ const providerServiceSchema = new Schema(
 // Indexes for better query performance
 providerServiceSchema.index({ category: 1 });
 providerServiceSchema.index({ createdBy: 1 });
-providerServiceSchema.index({ status: 1 });
 providerServiceSchema.index({ createdAt: -1 });
+providerServiceSchema.index({ completedJobs: -1 }); // For sorting by most completed jobs
+
+// Method to increment completed jobs when both user and provider mark booking as complete
+providerServiceSchema.methods.incrementCompletedJobs = async function () {
+  this.completedJobs += 1;
+  return await this.save();
+};
 
 export const ProviderService = mongoose.model(
   "ProviderService",

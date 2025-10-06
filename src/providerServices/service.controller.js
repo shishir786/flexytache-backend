@@ -8,7 +8,7 @@ import { ProviderService } from "./schema/providerService.model.js";
 
 // Create a new service
 const createService = asyncHandler(async (req, res) => {
-  const { title, price, category, details, status = "pending" } = req.body;
+  const { title, pointsPrice, category, details } = req.body;
 
   const userId = req.user?._id;
   const userRole = req.user?.role;
@@ -23,11 +23,17 @@ const createService = asyncHandler(async (req, res) => {
   }
 
   // Validate required fields
-  if (!title || !price || !category || !details) {
+  if (!title || !pointsPrice || !category || !details) {
     throw new apiError(
       400,
-      "Missing required fields: title, price, category, and details are required"
+      "Missing required fields: title, pointsPrice, category, and details are required"
     );
+  }
+
+  // Validate points price
+  const parsedPointsPrice = parseInt(pointsPrice);
+  if (isNaN(parsedPointsPrice) || parsedPointsPrice < 1) {
+    throw new apiError(400, "Points price must be a positive integer");
   }
 
   // Validate that category exists
@@ -45,19 +51,11 @@ const createService = asyncHandler(async (req, res) => {
     }
   }
 
-  // Create pricing object
-  const pricingData = {
-    type: "fixed", // Default to fixed pricing
-    basePrice: parseFloat(price),
-    currency: "EUR", // Default currency
-  };
-
   const service = await ProviderService.create({
     name: title,
     description: details,
     category,
-    pricing: pricingData,
-    status,
+    pointsPrice: parsedPointsPrice,
     createdBy: userId,
     servicePhoto: servicePhotoUrl, // Add photo URL if uploaded
   });
@@ -79,7 +77,6 @@ const getAllServices = asyncHandler(async (req, res) => {
     sortBy = "createdAt",
     sortOrder = "desc",
     search,
-    status, // Remove default value to show all services by default
     minPrice,
     maxPrice,
   } = req.query;
@@ -87,19 +84,14 @@ const getAllServices = asyncHandler(async (req, res) => {
   // Build filter object
   const filter = {};
 
-  // Only filter by status if explicitly provided
-  if (status) {
-    filter.status = status;
-  }
-
   if (category) {
     filter.category = category;
   }
 
   if (minPrice || maxPrice) {
-    filter["pricing.basePrice"] = {};
-    if (minPrice) filter["pricing.basePrice"].$gte = parseFloat(minPrice);
-    if (maxPrice) filter["pricing.basePrice"].$lte = parseFloat(maxPrice);
+    filter["pointsPrice"] = {};
+    if (minPrice) filter["pointsPrice"].$gte = parseInt(minPrice);
+    if (maxPrice) filter["pointsPrice"].$lte = parseInt(maxPrice);
   }
 
   // Text search on name and description
@@ -188,7 +180,7 @@ const updateService = asyncHandler(async (req, res) => {
     throw new apiError(403, "Not authorized to update this service");
   }
 
-  const { title, price, category, details, status } = req.body;
+  const { title, pointsPrice, category, details } = req.body;
 
   // Build update object with only allowed fields
   const updateData = {};
@@ -202,13 +194,13 @@ const updateService = asyncHandler(async (req, res) => {
     }
     updateData.category = category;
   }
-  if (price) {
-    updateData.pricing = {
-      ...service.pricing,
-      basePrice: parseFloat(price),
-    };
+  if (pointsPrice) {
+    const parsedPointsPrice = parseInt(pointsPrice);
+    if (isNaN(parsedPointsPrice) || parsedPointsPrice < 1) {
+      throw new apiError(400, "Points price must be a positive integer");
+    }
+    updateData.pointsPrice = parsedPointsPrice;
   }
-  if (status) updateData.status = status;
 
   // Handle service photo update
   if (req.file) {
@@ -275,7 +267,6 @@ const getServicesByCategory = asyncHandler(async (req, res) => {
 
   const services = await ProviderService.find({
     category,
-    status: "completed",
   })
     .populate("createdBy", "fullname email")
     .populate("category", "name slug icon")
@@ -285,7 +276,6 @@ const getServicesByCategory = asyncHandler(async (req, res) => {
 
   const total = await ProviderService.countDocuments({
     category,
-    status: "completed",
   });
 
   return res.status(200).json(
@@ -306,10 +296,10 @@ const getServicesByCategory = asyncHandler(async (req, res) => {
 const getPopularServices = asyncHandler(async (req, res) => {
   const { limit = 10 } = req.query;
 
-  const services = await ProviderService.find({ status: "completed" })
+  const services = await ProviderService.find({})
     .populate("category", "name slug icon")
     .populate("createdBy", "fullname email")
-    .sort({ createdAt: -1 })
+    .sort({ averageRating: -1, totalReviews: -1, createdAt: -1 }) // Sort by rating first, then by date
     .limit(parseInt(limit));
 
   return res
@@ -337,7 +327,6 @@ const searchServices = asyncHandler(async (req, res) => {
   }
 
   const searchFilter = {
-    status: "completed",
     $or: [
       { name: { $regex: query, $options: "i" } },
       { description: { $regex: query, $options: "i" } },
@@ -513,6 +502,17 @@ const getServiceBookings = asyncHandler(async (req, res) => {
   );
 });
 
+// Increment completed jobs for a service (called when booking is completed by both parties)
+const incrementServiceCompletedJobs = asyncHandler(async (serviceId) => {
+  const service = await ProviderService.findById(serviceId);
+  if (!service) {
+    throw new apiError(404, "Service not found");
+  }
+
+  await service.incrementCompletedJobs();
+  return service;
+});
+
 export {
   createService,
   deleteService,
@@ -523,6 +523,7 @@ export {
   getServicesByCategory,
   getServicesByLocation,
   getUserServices,
+  incrementServiceCompletedJobs,
   searchServices,
   updateService,
   updateServiceStatus,

@@ -1,4 +1,6 @@
+import { ProviderBooking } from "../providerBookings/schema/providerBooking.model.js";
 import { ProviderService } from "../providerServices/schema/providerService.model.js";
+import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
@@ -6,12 +8,8 @@ import { Booking } from "./schema/booking.model.js";
 
 // Create a new booking
 const createBooking = asyncHandler(async (req, res) => {
-  const {
-    serviceId,
-    bookingDate,
-    location, // Can be string address or object with coordinates
-    notes,
-  } = req.body || {};
+  const { serviceId, bookingDate, address, apartmentNumber, details } =
+    req.body || {};
 
   const userId = req.user?._id;
 
@@ -19,11 +17,11 @@ const createBooking = asyncHandler(async (req, res) => {
     throw new apiError(401, "User not authenticated");
   }
 
-  // Only require serviceId, bookingDate, and location
-  if (!serviceId || !bookingDate || !location) {
+  // Only require serviceId, bookingDate, and address
+  if (!serviceId || !bookingDate || !address) {
     throw new apiError(
       400,
-      "Missing required fields: serviceId, bookingDate, and location"
+      "Missing required fields: serviceId, bookingDate, and address"
     );
   }
 
@@ -31,6 +29,19 @@ const createBooking = asyncHandler(async (req, res) => {
   const service = await ProviderService.findById(serviceId);
   if (!service) {
     throw new apiError(404, "Service not found");
+  }
+
+  // Check if user has enough points
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new apiError(404, "User not found");
+  }
+
+  if (!user.hasEnoughPoints(service.pointsPrice)) {
+    throw new apiError(
+      400,
+      `Insufficient points. You need ${service.pointsPrice} points but have ${user.points} points`
+    );
   }
 
   // Get provider from service
@@ -44,48 +55,46 @@ const createBooking = asyncHandler(async (req, res) => {
   }
 
   // Prepare location object
-  let locationData;
-  if (typeof location === "string") {
-    // If location is a string (typed address)
-    locationData = {
-      address: location,
-      coordinates: {
-        latitude: undefined,
-        longitude: undefined,
-      },
-    };
-  } else if (typeof location === "object") {
-    // If location is an object (from map with coordinates)
-    locationData = {
-      address: location.address || "",
-      coordinates: {
-        latitude: location.latitude || location.coordinates?.latitude,
-        longitude: location.longitude || location.coordinates?.longitude,
-      },
-    };
-  }
+  const locationData = {
+    address: address.trim(),
+    apartmentNumber: apartmentNumber?.trim() || "",
+    coordinates: {
+      latitude: undefined,
+      longitude: undefined,
+    },
+  };
 
-  // Validate locationData
-  if (!locationData || !locationData.address) {
-    throw new apiError(400, "Invalid location format");
-  }
-
+  // Create the user booking
   const booking = await Booking.create({
     user: userId,
     service: serviceId,
     provider: providerId,
     bookingDate: requestedDate,
     location: locationData,
-    notes: notes || "",
+    details: details?.trim() || "",
+    servicePointsPrice: service.pointsPrice, // Store points price at booking time
     // Default values - can be updated later
     status: "pending",
-    paymentStatus: "pending",
+  });
+
+  // Create corresponding provider booking entry
+  const providerBooking = await ProviderBooking.create({
+    bookingId: booking._id,
+    provider: providerId,
+    user: userId,
+    service: serviceId,
+    bookingDate: requestedDate,
+    location: locationData,
+    details: details?.trim() || "",
+    servicePointsPrice: service.pointsPrice, // Store points price at booking time
+    status: "booking-request", // Provider needs to accept/reject
   });
 
   const populatedBooking = await Booking.findById(booking._id)
     .populate("user", "fullName email")
-    .populate("service", "title category pricing description")
-    .populate("provider", "fullName email");
+    .populate("service", "title category description")
+    .populate("provider", "fullName email")
+    .populate("providerBooking");
 
   return res
     .status(201)
@@ -109,7 +118,7 @@ const getUserBookings = asyncHandler(async (req, res) => {
   }
 
   const bookings = await Booking.find(filter)
-    .populate("service", "name category duration pricing")
+    .populate("service", "name category duration")
     .populate("provider", "fullname email")
     .sort({ createdAt: -1 })
     .limit(limit * 1)
@@ -142,7 +151,7 @@ const getBookingById = asyncHandler(async (req, res) => {
 
   const booking = await Booking.findById(bookingId)
     .populate("user", "fullname email")
-    .populate("service", "name category description duration pricing")
+    .populate("service", "name category description duration")
     .populate("provider", "fullname email");
 
   if (!booking) {
@@ -345,7 +354,7 @@ const getProviderBookings = asyncHandler(async (req, res) => {
 
   const bookings = await Booking.find(filter)
     .populate("user", "fullname email")
-    .populate("service", "name category duration pricing")
+    .populate("service", "name category duration")
     .sort({ createdAt: -1 })
     .limit(limit * 1)
     .skip((page - 1) * limit);
@@ -388,6 +397,58 @@ const getCancellationReasons = asyncHandler(async (req, res) => {
     );
 });
 
+// Mark booking as completed by user
+const markBookingCompleted = asyncHandler(async (req, res) => {
+  const { bookingId } = req.params;
+  const userId = req.user?._id;
+
+  if (!bookingId) {
+    throw new apiError(400, "Booking ID is required");
+  }
+
+  // Find the booking
+  const booking = await Booking.findById(bookingId);
+  if (!booking) {
+    throw new apiError(404, "Booking not found");
+  }
+
+  // Check if user owns this booking
+  if (booking.user.toString() !== userId.toString()) {
+    throw new apiError(403, "Not authorized to complete this booking");
+  }
+
+  // Check if booking is in valid state to be completed
+  if (!["in-progress", "completed"].includes(booking.status)) {
+    throw new apiError(400, "Booking must be in-progress or completed to mark as completed");
+  }
+
+  // Find corresponding provider booking
+  const providerBooking = await ProviderBooking.findOne({ bookingId: booking._id });
+  if (!providerBooking) {
+    throw new apiError(404, "Provider booking not found");
+  }
+
+  // Mark user as completed in both booking records
+  booking.userCompleted = true;
+  booking.userCompletedAt = new Date();
+  await booking.save();
+
+  // Use the provider booking method to check and transfer points
+  await providerBooking.markUserCompleted();
+
+  const response = {
+    booking,
+    pointsTransferred: providerBooking.pointsTransferred,
+    message: providerBooking.pointsTransferred
+      ? "Booking completed and points transferred!"
+      : "Booking marked as completed. Waiting for provider confirmation."
+  };
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, response, "Booking marked as completed"));
+});
+
 export {
   addBookingRating,
   cancelBooking,
@@ -396,5 +457,6 @@ export {
   getCancellationReasons,
   getProviderBookings,
   getUserBookings,
+  markBookingCompleted,
   updateBookingStatus,
 };

@@ -22,10 +22,14 @@ const bookingSchema = new Schema(
       required: true,
     },
     location: {
-      // Can be filled by typing or using map coordinates
       address: {
         type: String,
         required: true,
+        trim: true,
+      },
+      apartmentNumber: {
+        type: String,
+        required: false,
         trim: true,
       },
       coordinates: {
@@ -39,30 +43,50 @@ const bookingSchema = new Schema(
         },
       },
     },
+    details: {
+      type: String,
+      required: false,
+      trim: true,
+      maxlength: 1000,
+    },
     status: {
       type: String,
       enum: ["pending", "confirmed", "in-progress", "completed", "cancelled"],
       default: "pending",
     },
+    // Completion tracking for points transfer
+    userCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    userCompletedAt: {
+      type: Date,
+      default: null,
+    },
+    providerCompleted: {
+      type: Boolean,
+      default: false,
+    },
+    providerCompletedAt: {
+      type: Date,
+      default: null,
+    },
+    pointsTransferred: {
+      type: Boolean,
+      default: false,
+    },
+    pointsTransferredAt: {
+      type: Date,
+      default: null,
+    },
+    servicePointsPrice: {
+      type: Number,
+      required: true, // Store the points price at time of booking
+    },
     // Optional fields that can be added later
     timeSlot: {
       startTime: String,
       endTime: String,
-    },
-    pricing: {
-      basePrice: Number,
-      taxes: { type: Number, default: 0 },
-      discount: { type: Number, default: 0 },
-      totalAmount: Number,
-    },
-    paymentStatus: {
-      type: String,
-      enum: ["pending", "paid", "failed", "refunded"],
-      default: "pending",
-    },
-    notes: {
-      type: String,
-      trim: true,
     },
     rating: {
       stars: {
@@ -95,14 +119,25 @@ bookingSchema.index({ user: 1, bookingDate: -1 });
 bookingSchema.index({ provider: 1, bookingDate: -1 });
 bookingSchema.index({ status: 1 });
 
-// Pre-save middleware to calculate total amount
-bookingSchema.pre("save", function (next) {
-  if (this.pricing.basePrice !== undefined) {
-    this.pricing.totalAmount =
-      this.pricing.basePrice + this.pricing.taxes - this.pricing.discount;
-  }
-  next();
+// Virtual population for notes
+bookingSchema.virtual("note", {
+  ref: "Note",
+  localField: "_id",
+  foreignField: "bookingId",
+  justOne: true, // Since we have one note per booking
 });
+
+// Virtual population for provider booking
+bookingSchema.virtual("providerBooking", {
+  ref: "ProviderBooking",
+  localField: "_id",
+  foreignField: "bookingId",
+  justOne: true,
+});
+
+// Ensure virtual fields are serialized
+bookingSchema.set("toJSON", { virtuals: true });
+bookingSchema.set("toObject", { virtuals: true });
 
 // Method to check if booking can be cancelled
 bookingSchema.methods.canBeCancelled = function () {

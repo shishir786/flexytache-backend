@@ -345,6 +345,182 @@ For your security, we recommend:
       throw new Error("Failed to send confirmation email");
     }
   }
+
+  // Send service OTP email when provider arrives
+  async sendServiceOTPEmail(email, otp, userName, providerName, serviceName) {
+    const mailOptions = {
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to: email,
+      subject: "Service OTP - Provider Arrived",
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Service OTP - Provider Arrived</title>
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              line-height: 1.6;
+              color: #333;
+              background-color: #f4f4f4;
+              margin: 0;
+              padding: 0;
+            }
+            .container {
+              max-width: 600px;
+              margin: 20px auto;
+              background: white;
+              border-radius: 10px;
+              box-shadow: 0 0 20px rgba(0,0,0,0.1);
+              overflow: hidden;
+            }
+            .header {
+              background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+              color: white;
+              padding: 30px;
+              text-align: center;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 28px;
+              font-weight: 300;
+            }
+            .content {
+              padding: 40px 30px;
+            }
+            .otp-box {
+              background: #f8f9fa;
+              border: 2px dashed #28a745;
+              border-radius: 8px;
+              padding: 20px;
+              text-align: center;
+              margin: 20px 0;
+            }
+            .otp-code {
+              font-size: 32px;
+              font-weight: bold;
+              color: #28a745;
+              letter-spacing: 5px;
+              font-family: 'Courier New', monospace;
+            }
+            .info-box {
+              background: #d1ecf1;
+              border: 1px solid #bee5eb;
+              border-radius: 5px;
+              padding: 15px;
+              margin: 20px 0;
+              color: #0c5460;
+            }
+            .warning {
+              background: #fff3cd;
+              border: 1px solid #ffeaa7;
+              border-radius: 5px;
+              padding: 15px;
+              margin: 20px 0;
+              color: #856404;
+            }
+            .footer {
+              background: #f8f9fa;
+              padding: 20px 30px;
+              text-align: center;
+              color: #6c757d;
+              font-size: 14px;
+            }
+            .provider-info {
+              background: #e7f3ff;
+              border-left: 4px solid #2196F3;
+              padding: 15px;
+              margin: 20px 0;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>🚀 Provider Has Arrived!</h1>
+            </div>
+            <div class="content">
+              <h2>Hello ${userName}!</h2>
+
+              <div class="provider-info">
+                <p><strong>📍 Provider ${providerName} has arrived at your location and is ready to start the service.</strong></p>
+                <p><strong>Service:</strong> ${serviceName}</p>
+              </div>
+
+              <p>Your service provider has marked their arrival and is ready to begin your booked service. Please verify their identity and provide the OTP below to start the service.</p>
+
+              <div class="otp-box">
+                <p><strong>Your Service OTP:</strong></p>
+                <div class="otp-code">${otp}</div>
+                <p style="margin: 10px 0 0 0; font-size: 14px; color: #666;">
+                  This code expires in 30 minutes
+                </p>
+              </div>
+
+              <div class="info-box">
+                <strong>📋 Instructions:</strong><br>
+                1. Verify the provider's identity<br>
+                2. Confirm they are at the correct location<br>
+                3. Share this OTP with the verified provider<br>
+                4. The service will officially begin once OTP is entered
+              </div>
+
+              <div class="warning">
+                <strong>⚠️ Security Notice:</strong><br>
+                • Only give this OTP to your verified service provider<br>
+                • This code expires in 30 minutes<br>
+                • If the provider hasn't arrived, DO NOT share the OTP<br>
+                • If you have concerns, contact our support immediately
+              </div>
+
+              <p>Once the OTP is verified, your service will officially begin. You'll receive another notification when the service is completed.</p>
+
+              <p>If you have any questions or concerns, please contact our support team.</p>
+            </div>
+            <div class="footer">
+              <p>This is an automated email from Dalil Arehan</p>
+              <p>© ${new Date().getFullYear()} Dalil Arehan. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+      text: `
+Service OTP - Provider Arrived
+
+Hello ${userName}!
+
+Provider ${providerName} has arrived at your location and is ready to start your ${serviceName} service.
+
+Your Service OTP: ${otp}
+
+Instructions:
+1. Verify the provider's identity
+2. Confirm they are at the correct location
+3. Share this OTP with the verified provider
+4. The service will officially begin once OTP is entered
+
+Security Notice:
+- Only give this OTP to your verified service provider
+- This code expires in 30 minutes
+- If the provider hasn't arrived, DO NOT share the OTP
+- If you have concerns, contact our support immediately
+
+© ${new Date().getFullYear()} Dalil Arehan. All rights reserved.
+      `,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      console.log("Service OTP email sent successfully:", info.messageId);
+      return { success: true, messageId: info.messageId };
+    } catch (error) {
+      console.error("Failed to send service OTP email:", error);
+      throw new Error("Failed to send service OTP email");
+    }
+  }
 }
 
 export default new EmailService();

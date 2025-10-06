@@ -3,7 +3,7 @@ import baseUserSchema from "./baseUser.model.js";
 
 // Provider-specific schema
 const providerSchema = new Schema({
-  payouts: { type: Number, default: 0 },
+  points: { type: Number, default: 0, min: 0 }, // Points balance (renamed from payouts)
   services: [{ type: Schema.Types.ObjectId, ref: "ProviderService" }],
 
   // Basic provider information
@@ -47,6 +47,24 @@ const providerSchema = new Schema({
 
 // Extend with base schema
 providerSchema.add(baseUserSchema);
+
+// Instance methods for points management
+providerSchema.methods.hasEnoughPoints = function (requiredPoints) {
+  return this.points >= requiredPoints;
+};
+
+providerSchema.methods.deductPoints = function (amount) {
+  if (this.points < amount) {
+    throw new Error("Insufficient points");
+  }
+  this.points -= amount;
+  return this.save();
+};
+
+providerSchema.methods.addPoints = function (amount) {
+  this.points += amount;
+  return this.save();
+};
 
 // Methods for provider functionality
 providerSchema.methods.updateRating = function (newRating) {

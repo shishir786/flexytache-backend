@@ -1,0 +1,40 @@
+import { Router } from "express";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { upload } from "../middlewares/multer.middleware.js";
+import {
+  acceptBooking,
+  cancelBooking,
+  completeService,
+  generateServiceOTP,
+  getBookingDetails,
+  getBookingStats,
+  getProviderBookings,
+  markProviderCompleted,
+  rejectBooking,
+  startService,
+} from "./providerBooking.controller.js";
+
+const router = Router();
+
+// All routes require authentication
+router.use(verifyJWT);
+
+// Booking management routes
+router.route("/").get(getProviderBookings); // Get all bookings for provider
+router.route("/stats").get(getBookingStats); // Get booking statistics
+
+// Individual booking operations
+router.route("/:bookingId").get(getBookingDetails); // Get specific booking details
+router.route("/:bookingId/accept").patch(acceptBooking); // Accept booking request
+router.route("/:bookingId/reject").patch(rejectBooking); // Reject booking request
+router.route("/:bookingId/cancel").patch(cancelBooking); // Cancel booking
+
+// Service operations
+router.route("/:bookingId/start").patch(startService); // Start service with OTP
+router.route("/:bookingId/generate-otp").post(generateServiceOTP); // Generate OTP for service
+router
+  .route("/:bookingId/complete")
+  .patch(upload.array("serviceImages", 10), completeService); // Complete service
+router.route("/:bookingId/mark-complete").patch(markProviderCompleted); // Mark as complete by provider
+
+export default router;

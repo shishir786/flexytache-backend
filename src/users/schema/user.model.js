@@ -3,9 +3,27 @@ import baseUserSchema from "./baseUser.model.js";
 
 // User-specific schema
 const userSchema = new Schema({
-  wallet: { type: Number, default: 0 },
+  points: { type: Number, default: 0, min: 0 }, // Points balance (renamed from wallet)
   bookings: [{ type: Schema.Types.ObjectId, ref: "Booking" }],
 });
+
+// Instance methods for points management
+userSchema.methods.hasEnoughPoints = function (requiredPoints) {
+  return this.points >= requiredPoints;
+};
+
+userSchema.methods.deductPoints = function (amount) {
+  if (this.points < amount) {
+    throw new Error("Insufficient points");
+  }
+  this.points -= amount;
+  return this.save();
+};
+
+userSchema.methods.addPoints = function (amount) {
+  this.points += amount;
+  return this.save();
+};
 
 // Extend with base schema
 userSchema.add(baseUserSchema);
