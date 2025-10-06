@@ -2,6 +2,7 @@ import { Booking } from "../userBookings/schema/booking.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import { Note } from "./schema/note.model.js";
 
 // Create a note for a booking
@@ -40,8 +41,13 @@ const createNote = asyncHandler(async (req, res) => {
   };
 
   // Handle image upload if provided
-  if (req.file) {
-    noteData.image = `/images/${req.file.filename}`;
+  const imageLocalPath = req.file?.path;
+  if (imageLocalPath) {
+    const imageUpload = await saveToLocal(imageLocalPath);
+    if (!imageUpload) {
+      throw new apiError(500, "Image upload failed");
+    }
+    noteData.image = imageUpload.url;
   }
 
   const noteDoc = await Note.create(noteData);

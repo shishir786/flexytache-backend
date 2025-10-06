@@ -2,11 +2,11 @@ import mongoose from "mongoose";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import { Blog } from "./schema/blog.model.js";
 
 // Create blog (Admin only)
 const createBlog = asyncHandler(async (req, res) => {
-
   if (!req.body || Object.keys(req.body).length === 0) {
     return res.status(400).json({
       success: false,
@@ -20,7 +20,7 @@ const createBlog = asyncHandler(async (req, res) => {
     });
   }
 
-  const { title, body, excerpt, image } = req.body;
+  const { title, body, excerpt } = req.body;
   const adminId = req.admin?._id;
 
   if (!title) {
@@ -30,12 +30,22 @@ const createBlog = asyncHandler(async (req, res) => {
     throw new apiError(400, "Body content is required");
   }
 
-  const
-  blog = await Blog.create({
+  // Handle image upload
+  let imageUrl = "";
+  const imageLocalPath = req.file?.path;
+  if (imageLocalPath) {
+    const imageUpload = await saveToLocal(imageLocalPath);
+    if (!imageUpload) {
+      throw new apiError(500, "Image upload failed");
+    }
+    imageUrl = imageUpload.url;
+  }
+
+  const blog = await Blog.create({
     title,
     body,
     excerpt,
-    image: image || "",
+    image: imageUrl,
     publishedBy: adminId,
   });
 
@@ -48,17 +58,31 @@ const createBlog = asyncHandler(async (req, res) => {
 const updateBlog = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  const { title, body, excerpt, image } = req.body;
+  const { title, body, excerpt } = req.body;
 
   if (!mongoose.isValidObjectId(id)) {
     throw new apiError(400, "Invalid blog ID format");
   }
 
+  // Prepare update object
+  const updateData = {};
+  if (title) updateData.title = title;
+  if (body) updateData.body = body;
+  if (excerpt) updateData.excerpt = excerpt;
+
+  // Handle optional image upload
+  const imageLocalPath = req.file?.path;
+  if (imageLocalPath) {
+    const imageUpload = await saveToLocal(imageLocalPath);
+    if (!imageUpload) {
+      throw new apiError(500, "Image upload failed");
+    }
+    updateData.image = imageUpload.url;
+  }
+
   const updatedBlog = await Blog.findByIdAndUpdate(
     id,
-    {
-      $set: { title, body, excerpt, image },
-    },
+    { $set: updateData },
     { new: true, runValidators: true }
   ).populate("publishedBy", "fullname email");
 

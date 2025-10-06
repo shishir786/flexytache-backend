@@ -3,6 +3,7 @@ import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import EmailService from "../utility/email-service.js";
+import { saveToLocal } from "../utility/local-storage.js";
 import { ProviderBooking } from "./schema/providerBooking.model.js";
 
 // Get all bookings for a provider
@@ -317,8 +318,28 @@ const completeService = asyncHandler(async (req, res) => {
     throw new apiError(400, "Can only complete services that are in progress");
   }
 
+  // Handle service images upload
+  const serviceImageUrls = [];
+  if (req.files && req.files.length > 0) {
+    for (const file of req.files) {
+      const imageUpload = await saveToLocal(file.path);
+      if (imageUpload) {
+        serviceImageUrls.push(imageUpload.url);
+      }
+    }
+  }
+
+  // Prepare service details with uploaded images
+  const processedServiceDetails = {
+    workDescription: serviceDetails?.workDescription || "",
+    additionalNotes: serviceDetails?.additionalNotes || "",
+    beforeImages: serviceDetails?.beforeImages || [],
+    afterImages: serviceImageUrls, // Use uploaded images as after images
+    ...serviceDetails,
+  };
+
   // Complete the service
-  await providerBooking.completeService(serviceDetails);
+  await providerBooking.completeService(processedServiceDetails);
 
   // Update original booking status
   await Booking.findByIdAndUpdate(bookingId, {
