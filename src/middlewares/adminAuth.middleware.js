@@ -10,12 +10,18 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       req.header("Authorization")?.replace("Bearer ", "");
 
     if (!token) {
-      throw new apiError(401, "Unauthorized access");
+      throw new apiError(401, "Unauthorized access - No token provided");
     }
 
-    const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    let decodedToken;
+    try {
+      decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    } catch (jwtError) {
+      throw new apiError(401, "Invalid or expired token");
+    }
 
-    if (decodedToken.role !== "admin") {
+    // Check if the token has admin role
+    if (!decodedToken.role || decodedToken.role !== "admin") {
       throw new apiError(401, "Admin access required");
     }
 
@@ -24,17 +30,17 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
     );
 
     if (!admin) {
-      throw new apiError(401, "Invalid Access Token");
+      throw new apiError(401, "Invalid Access Token - Admin not found");
     }
 
-    if (!admin.isActive) {
-      throw new apiError(401, "Admin account is deactivated");
-    }
-
-    req.admin = admin;
     next();
   } catch (error) {
-    throw new apiError(401, error?.message || "Invalid access token");
+    // If it's already an apiError, throw it as is
+    if (error instanceof apiError) {
+      throw error;
+    }
+    // Otherwise, create a new apiError
+    throw new apiError(401, "Unauthorized access");
   }
 });
 
