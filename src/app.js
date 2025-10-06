@@ -20,9 +20,9 @@ app.use(cookieParser());
 // todo: routes
 import adminRouter from "./admin/admin.routes.js";
 import authRoutes from "./auth/auth.routes.js";
-import providerBookingRouter from "./providerBookings/providerBooking.routes.js";
+import legalDocsRouter from "./legalDocs/legalDocs.routes.js";
 import noteRouter from "./notes/note.routes.js";
-
+import providerBookingRouter from "./providerBookings/providerBooking.routes.js";
 import serviceRouter from "./providerServices/service.routes.js";
 import reviewRouter from "./reviews/review.routes.js";
 import serviceCategoryRouter from "./serviceCategories/serviceCategory.routes.js";
@@ -41,5 +41,6 @@ app.use(`${prefix}/services`, serviceRouter);
 app.use(`${prefix}/service-categories`, serviceCategoryRouter);
 app.use(`${prefix}/reviews`, reviewRouter);
 app.use(`${prefix}/notes`, noteRouter);
+app.use(`${prefix}/legal`, legalDocsRouter);
 
 export default app;
