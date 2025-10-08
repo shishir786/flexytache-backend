@@ -33,6 +33,7 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       throw new apiError(401, "Invalid Access Token - Admin not found");
     }
 
+    req.admin = admin;
     next();
   } catch (error) {
     // If it's already an apiError, throw it as is

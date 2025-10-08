@@ -1,9 +1,18 @@
 import "dotenv/config";
 import app from "./app.js";
+import { SubscriptionConfig } from "./subscriptions/schema/subscriptionConfig.model.js";
+import { startSubscriptionScheduler } from "./subscriptions/subscriptionScheduler.js";
 import connectDB from "./utility/db-connect.js";
 
 connectDB()
-  .then(() => {
+  .then(async () => {
+    // Initialize default subscription configurations if they don't exist
+    await SubscriptionConfig.initializeDefaultPricing();
+    console.log("✅ Subscription configurations initialized");
+
+    // Start the subscription scheduler
+    startSubscriptionScheduler();
+
     app.listen(process.env.PORT, () => {
       console.log(`Server is running on port ${process.env.PORT}`);
       console.log(`server url: http://localhost:${process.env.PORT}`);

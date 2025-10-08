@@ -38,6 +38,11 @@ const baseUserSchema = new Schema(
     avatar: { type: String, default: "" },
     points: { type: Number, default: 0, min: 0 },
     isPremiumMember: { type: Boolean, default: false },
+    premiumMembershipExpiry: { type: Date },
+    currentSubscription: {
+      type: Schema.Types.ObjectId,
+      ref: "Subscription",
+    },
     role: {
       type: String,
       enum: ["user", "provider"],
@@ -83,6 +88,53 @@ baseUserSchema.methods.generateRefreshToken = function () {
     process.env.REFRESH_TOKEN_SECRET,
     { expiresIn: process.env.REFRESH_TOKEN_EXPIRY }
   );
+};
+
+// Premium membership methods
+baseUserSchema.methods.activatePremiumMembership = function (
+  expiryDate,
+  subscriptionId
+) {
+  this.isPremiumMember = true;
+  this.premiumMembershipExpiry = expiryDate;
+  this.currentSubscription = subscriptionId;
+  return this.save();
+};
+
+baseUserSchema.methods.deactivatePremiumMembership = function () {
+  this.isPremiumMember = false;
+  this.premiumMembershipExpiry = null;
+  this.currentSubscription = null;
+  return this.save();
+};
+
+baseUserSchema.methods.checkPremiumMembershipStatus = function () {
+  if (!this.isPremiumMember || !this.premiumMembershipExpiry) {
+    return false;
+  }
+
+  const now = new Date();
+  const isActive = this.premiumMembershipExpiry > now;
+
+  // If expired, deactivate premium membership
+  if (!isActive && this.isPremiumMember) {
+    this.deactivatePremiumMembership();
+  }
+
+  return isActive;
+};
+
+baseUserSchema.methods.getPremiumMembershipDaysRemaining = function () {
+  if (!this.isPremiumMember || !this.premiumMembershipExpiry) {
+    return 0;
+  }
+
+  const now = new Date();
+  const expiry = new Date(this.premiumMembershipExpiry);
+  const diffTime = expiry - now;
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  return Math.max(0, diffDays);
 };
 
 export default baseUserSchema;

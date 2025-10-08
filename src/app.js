@@ -28,6 +28,7 @@ import providerProjectsRouter from "./providerProjects/providerProjects.routes.j
 import serviceRouter from "./providerServices/service.routes.js";
 import reviewRouter from "./reviews/review.routes.js";
 import serviceCategoryRouter from "./serviceCategories/serviceCategory.routes.js";
+import subscriptionRouter from "./subscriptions/subscription.routes.js";
 import bookingRouter from "./userBookings/booking.routes.js";
 import userRouter from "./users/user.routes.js";
 
@@ -42,6 +43,7 @@ app.use(`${prefix}/provider-projects`, providerProjectsRouter);
 app.use(`${prefix}/bookings`, bookingRouter);
 app.use(`${prefix}/services`, serviceRouter);
 app.use(`${prefix}/service-categories`, serviceCategoryRouter);
+app.use(`${prefix}/subscriptions`, subscriptionRouter);
 app.use(`${prefix}/reviews`, reviewRouter);
 app.use(`${prefix}/notes`, noteRouter);
 app.use(`${prefix}/legal`, legalDocsRouter);

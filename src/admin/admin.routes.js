@@ -5,6 +5,7 @@ import {
   verifyAdminJWT,
 } from "../middlewares/adminAuth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
+import subscriptionAdminRouter from "../subscriptions/subscriptionAdmin.routes.js";
 import {
   adminLogin,
   adminLogout,
@@ -73,5 +74,8 @@ router
 router
   .route("/:adminId/toggle-status")
   .patch(requirePermission("manage_admins"), toggleAdminStatus);
+
+// Subscription management routes
+router.use("/subscriptions", subscriptionAdminRouter);
 
 export default router;

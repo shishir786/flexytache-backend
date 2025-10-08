@@ -43,7 +43,8 @@ const adminSchema = new Schema(
         "manage_blogs",
         "manage_settings",
         "manage_admins",
-        "view_admins"
+        "view_admins",
+        "view_analytics",
       ],
     },
     lastLogin: {
