@@ -7,11 +7,8 @@ import { PointsConfig } from "./schema/pointsConfig.model.js";
 
 // Get current points configuration (Admin only)
 const getPointsConfig = asyncHandler(async (req, res) => {
-  const adminRole = req.user?.role;
-
-  if (adminRole !== "admin") {
-    throw new apiError(403, "Only admins can access points configuration");
-  }
+  // Admin authentication is already handled by middleware
+  // req.admin is set by verifyAdminJWT middleware
 
   const config = await PointsConfig.findOne({ isActive: true }).populate(
     "lastUpdatedBy",
@@ -83,12 +80,8 @@ const getPointsConfig = asyncHandler(async (req, res) => {
 
 // Update points configuration (Admin only)
 const updatePointsConfig = asyncHandler(async (req, res) => {
-  const adminRole = req.user?.role;
-  const adminId = req.user?._id;
-
-  if (adminRole !== "admin") {
-    throw new apiError(403, "Only admins can update points configuration");
-  }
+  // Admin authentication is already handled by middleware
+  const adminId = req.admin?._id;
 
   const {
     costPerPoint,
@@ -163,11 +156,7 @@ const updatePointsConfig = asyncHandler(async (req, res) => {
 
 // Manual point adjustment (Admin only)
 const manualPointAdjustment = asyncHandler(async (req, res) => {
-  const adminRole = req.user?.role;
-
-  if (adminRole !== "admin") {
-    throw new apiError(403, "Only admins can perform manual point adjustments");
-  }
+  // Admin authentication is already handled by middleware
 
   const { userId, points, reason, userType = "user" } = req.body;
 
@@ -227,11 +216,7 @@ const manualPointAdjustment = asyncHandler(async (req, res) => {
 
 // Get points statistics (Admin only)
 const getPointsStats = asyncHandler(async (req, res) => {
-  const adminRole = req.user?.role;
-
-  if (adminRole !== "admin") {
-    throw new apiError(403, "Only admins can access points statistics");
-  }
+  // Admin authentication is already handled by middleware
 
   // Get total points in circulation
   const userPointsSum = await User.aggregate([
@@ -270,11 +255,7 @@ const getPointsStats = asyncHandler(async (req, res) => {
 
 // Get commission statistics (Admin only)
 const getCommissionStats = asyncHandler(async (req, res) => {
-  const adminRole = req.user?.role;
-
-  if (adminRole !== "admin") {
-    throw new apiError(403, "Only admins can access commission statistics");
-  }
+  // Admin authentication is already handled by middleware
 
   try {
     const { ProviderBooking } = await import(

@@ -74,7 +74,7 @@ const getPointsPricing = asyncHandler(async (req, res) => {
 
 // Purchase points through payment
 const purchasePoints = asyncHandler(async (req, res) => {
-  const { amount, paymentMethod = "card", packageId } = req.body;
+  const { packageId, paymentMethod = "card" } = req.body;
   const userId = req.user?._id;
   const userRole = req.user?.role;
 
@@ -82,12 +82,8 @@ const purchasePoints = asyncHandler(async (req, res) => {
     throw new apiError(401, "User not authenticated");
   }
 
-  if (!amount) {
-    throw new apiError(400, "Points amount is required");
-  }
-
-  if (amount <= 0) {
-    throw new apiError(400, "Amount must be positive");
+  if (!packageId) {
+    throw new apiError(400, "Package selection is required");
   }
 
   // Get active pricing configuration from database
@@ -99,38 +95,66 @@ const purchasePoints = asyncHandler(async (req, res) => {
     );
   }
 
-  let totalCost;
-  let bonusPoints = 0;
-  let finalPointsAmount = amount;
+  // Find the selected package
+  const selectedPackage = config.packages.find(
+    (pkg) => pkg.id === parseInt(packageId)
+  );
 
-  if (packageId) {
-    // User selected a predefined package
-    const selectedPackage = config.packages.find(
-      (pkg) => pkg.id === parseInt(packageId)
-    );
-    if (!selectedPackage) {
-      throw new apiError(400, "Invalid package selected");
-    }
-    if (amount !== selectedPackage.points) {
-      throw new apiError(400, "Amount doesn't match selected package");
-    }
-    totalCost = selectedPackage.cost;
-    bonusPoints = selectedPackage.bonusPoints;
-    finalPointsAmount = amount + bonusPoints;
-  } else {
-    // Custom amount - calculate cost at standard rate
-    totalCost = amount * config.costPerPoint;
+  if (!selectedPackage) {
+    throw new apiError(400, "Invalid package selected");
   }
 
-  // TODO: Integrate with actual payment gateway (Stripe, PayPal, etc.)
-  // For now, we'll simulate a successful payment
+  // Get package details
+  const basePoints = selectedPackage.points;
+  const bonusPoints = selectedPackage.bonusPoints;
+  const totalPointsToAdd = basePoints + bonusPoints;
+  const totalCost = selectedPackage.cost;
 
-  // Here you would normally:
-  // 1. Process payment with payment gateway
-  // 2. Verify payment success
-  // 3. Then add points to user's account
-  // Simulating successful payment for now
-  const paymentSuccess = true; // This would come from payment gateway
+  // TODO: STRIPE PAYMENT INTEGRATION
+  // When implementing Stripe, replace this section with:
+
+  /* STRIPE IMPLEMENTATION EXAMPLE:
+
+  const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+
+  try {
+    // Create Stripe payment intent
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(totalCost * 100), // Stripe expects amount in cents
+      currency: config.currency.toLowerCase(), // 'eur'
+      metadata: {
+        userId: userId.toString(),
+        packageId: packageId.toString(),
+        basePoints: basePoints.toString(),
+        bonusPoints: bonusPoints.toString(),
+        userRole: userRole
+      },
+      description: `${basePoints} points package${bonusPoints > 0 ? ` (+${bonusPoints} bonus)` : ''}`
+    });
+
+    // Return payment intent client_secret to frontend for confirmation
+    return res.status(200).json(
+      new apiResponse(200, {
+        clientSecret: paymentIntent.client_secret,
+        packageDetails: {
+          packageId,
+          basePoints,
+          bonusPoints,
+          totalCost,
+          currency: config.currency
+        }
+      }, "Payment intent created successfully")
+    );
+
+  } catch (stripeError) {
+    throw new apiError(400, `Payment processing failed: ${stripeError.message}`);
+  }
+
+  */
+
+  // TEMPORARY: Simulating successful payment for development
+  // Remove this when Stripe is implemented
+  const paymentSuccess = true;
 
   if (!paymentSuccess) {
     throw new apiError(400, "Payment failed. Please try again.");
@@ -147,7 +171,7 @@ const purchasePoints = asyncHandler(async (req, res) => {
     throw new apiError(404, "User not found");
   }
 
-  await user.addPoints(finalPointsAmount);
+  await user.addPoints(totalPointsToAdd);
 
   return res.status(200).json(
     new apiResponse(
@@ -155,13 +179,14 @@ const purchasePoints = asyncHandler(async (req, res) => {
       {
         userId: user._id,
         newBalance: user.points,
-        purchasedAmount: amount,
+        packageId: packageId,
+        basePoints: basePoints,
         bonusPoints: bonusPoints,
-        totalPointsAdded: finalPointsAmount,
+        totalPointsAdded: totalPointsToAdd,
         totalCost: totalCost,
         paymentMethod: paymentMethod,
       },
-      `Successfully purchased ${amount} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus points` : ""} for $${totalCost.toFixed(2)}`
+      `Successfully purchased ${basePoints} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus points` : ""} for €${totalCost.toFixed(2)}`
     )
   );
 });
@@ -243,7 +268,86 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
   }
 });
 
+// TODO: STRIPE PAYMENT CONFIRMATION ENDPOINT
+// This endpoint will be called after Stripe confirms the payment
+const confirmPurchase = asyncHandler(async (req, res) => {
+  /* STRIPE IMPLEMENTATION:
+
+  const { paymentIntentId } = req.body;
+  const userId = req.user?._id;
+  const userRole = req.user?.role;
+
+  if (!paymentIntentId) {
+    throw new apiError(400, "Payment intent ID is required");
+  }
+
+  try {
+    const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+
+    // Retrieve the payment intent from Stripe
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+    // Verify payment was successful
+    if (paymentIntent.status !== 'succeeded') {
+      throw new apiError(400, "Payment was not successful");
+    }
+
+    // Verify the payment belongs to this user
+    if (paymentIntent.metadata.userId !== userId.toString()) {
+      throw new apiError(403, "Payment does not belong to this user");
+    }
+
+    // Extract package details from metadata
+    const packageId = parseInt(paymentIntent.metadata.packageId);
+    const basePoints = parseInt(paymentIntent.metadata.basePoints);
+    const bonusPoints = parseInt(paymentIntent.metadata.bonusPoints);
+    const totalPointsToAdd = basePoints + bonusPoints;
+
+    // Add points to user account
+    let user;
+    if (userRole === "provider") {
+      user = await Provider.findById(userId);
+    } else {
+      user = await User.findById(userId);
+    }
+
+    if (!user) {
+      throw new apiError(404, "User not found");
+    }
+
+    await user.addPoints(totalPointsToAdd);
+
+    return res.status(200).json(
+      new apiResponse(
+        200,
+        {
+          userId: user._id,
+          newBalance: user.points,
+          packageId: packageId,
+          basePoints: basePoints,
+          bonusPoints: bonusPoints,
+          totalPointsAdded: totalPointsToAdd,
+          paymentIntentId: paymentIntentId,
+        },
+        `Successfully confirmed purchase: ${basePoints} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus points` : ""}`
+      )
+    );
+
+  } catch (stripeError) {
+    throw new apiError(400, `Payment confirmation failed: ${stripeError.message}`);
+  }
+
+  */
+
+  // TEMPORARY: This endpoint is not active until Stripe is implemented
+  throw new apiError(
+    501,
+    "Payment confirmation endpoint not yet implemented. Use /purchase for development."
+  );
+});
+
 export {
+  confirmPurchase,
   getPointsBalance,
   getPointsPricing,
   purchasePoints,

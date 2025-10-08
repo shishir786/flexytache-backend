@@ -42,6 +42,8 @@ const pointsConfigSchema = new Schema(
             "+15% extra",
             "+20% extra",
             "+25% extra",
+            "+5 bonus points",
+            "+15 bonus points",
           ],
           default: "No bonus",
         },
@@ -116,6 +118,12 @@ pointsConfigSchema.pre("save", function (next) {
       case "+25% extra":
         pkg.bonusPoints = Math.floor(pkg.points * 0.25);
         break;
+      case "+5 bonus points":
+        pkg.bonusPoints = 5;
+        break;
+      case "+15 bonus points":
+        pkg.bonusPoints = 15;
+        break;
       default:
         pkg.bonusPoints = 0;
     }
@@ -124,3 +132,84 @@ pointsConfigSchema.pre("save", function (next) {
 });
 
 export const PointsConfig = mongoose.model("PointsConfig", pointsConfigSchema);
+
+// Static method to initialize default configuration
+PointsConfig.initializeDefaultConfiguration = async function () {
+  try {
+    const existingConfig = await this.findOne({ isActive: true });
+    if (existingConfig) {
+      console.log("✅ Points configuration already exists");
+      return existingConfig;
+    }
+
+    // Create default configuration automatically - 1 Point = 1 €, no platform deduction
+    const defaultConfig = new this({
+      costPerPoint: 1, // 1 point = €1
+      currency: "EUR",
+      packages: [
+        {
+          id: 1,
+          points: 5,
+          cost: 5,
+          bonusLogic: "No bonus",
+          bonusPoints: 0,
+          popular: false,
+        },
+        {
+          id: 2,
+          points: 10,
+          cost: 10,
+          bonusLogic: "No bonus",
+          bonusPoints: 0,
+          popular: false,
+        },
+        {
+          id: 3,
+          points: 50,
+          cost: 50,
+          bonusLogic: "No bonus",
+          bonusPoints: 0,
+          popular: false,
+        },
+        {
+          id: 4,
+          points: 250,
+          cost: 250,
+          bonusLogic: "+5 bonus points",
+          bonusPoints: 5,
+          popular: true,
+        },
+        {
+          id: 5,
+          points: 500,
+          cost: 500,
+          bonusLogic: "+15 bonus points",
+          bonusPoints: 15,
+          popular: false,
+        },
+      ],
+      allowManualAdjustments: true,
+      adjustmentReasons: [
+        "Referral",
+        "Bonus",
+        "Refund",
+        "Promotion",
+        "Customer Service",
+      ],
+      lastUpdatedBy: new mongoose.Types.ObjectId(), // System-generated ID for automatic initialization
+      isActive: true,
+    });
+
+    await defaultConfig.save();
+    console.log("✅ Default points configuration created automatically");
+    console.log("   📊 Initial pricing: 1 Point = 1 €");
+    console.log(
+      "   📦 5 packages available (5, 10, 50, 250+5 bonus, 500+15 bonus)"
+    );
+    console.log("   🔧 Admin can now modify pricing as needed");
+    return defaultConfig;
+  } catch (error) {
+    console.error("❌ Error initializing points configuration:", error);
+    throw error;
+  }
+};

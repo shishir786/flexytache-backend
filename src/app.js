@@ -21,6 +21,7 @@ app.use(cookieParser());
 import adminRouter from "./admin/admin.routes.js";
 import authRoutes from "./auth/auth.routes.js";
 import blogsRouter from "./blogs/blogs.routes.js";
+import pointsRouter from "./points/points.routes.js";
 import legalDocsRouter from "./legalDocs/legalDocs.routes.js";
 import noteRouter from "./notes/note.routes.js";
 import providerBookingRouter from "./providerBookings/providerBooking.routes.js";
@@ -48,5 +49,6 @@ app.use(`${prefix}/reviews`, reviewRouter);
 app.use(`${prefix}/notes`, noteRouter);
 app.use(`${prefix}/legal`, legalDocsRouter);
 app.use(`${prefix}/blogs`, blogsRouter);
+app.use(`${prefix}/points`, pointsRouter);
 
 export default app;

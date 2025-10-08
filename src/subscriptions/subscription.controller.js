@@ -109,6 +109,32 @@ const subscribeToPremium = asyncHandler(async (req, res) => {
   const user = await UserModel.findById(userId);
   await user.activatePremiumMembership(endDate, subscription._id);
 
+  // 🎉 FIRST SUBSCRIPTION BONUS: Add +10 points for users on their first subscription
+  if (userType === "user") {
+    // Check if this is the user's first subscription
+    const subscriptionCount = await Subscription.countDocuments({
+      user: userId,
+      userModel: "User",
+      status: { $in: ["active", "expired"] }, // Count both active and past subscriptions
+    });
+
+    // If this is their first subscription (count = 1, since we just created it)
+    if (subscriptionCount === 1) {
+      const bonusPoints = 10;
+      await user.addPoints(bonusPoints);
+      console.log(
+        `🎉 First subscription bonus: Added ${bonusPoints} points to user ${user.fullname} (${user.email})`
+      );
+
+      // Add bonus info to response (optional)
+      subscription._doc.firstSubscriptionBonus = {
+        pointsAwarded: bonusPoints,
+        message:
+          "Congratulations! You earned 10 bonus points for your first premium subscription!",
+      };
+    }
+  }
+
   // Populate subscription for response
   await subscription.populate("user", "fullname email");
 
@@ -414,6 +440,20 @@ const getSubscriptionStats = asyncHandler(async (req, res) => {
 //         const user = await UserModel.findById(subscription.user);
 //         if (user) {
 //           await user.activatePremiumMembership(subscription.endDate, subscription._id);
+//
+//           // 🎉 FIRST SUBSCRIPTION BONUS: Add +10 points for users
+//           if (subscription.userType === "user") {
+//             const subscriptionCount = await Subscription.countDocuments({
+//               user: subscription.user,
+//               userModel: "User",
+//               status: { $in: ["active", "expired"] }
+//             });
+//
+//             if (subscriptionCount === 1) {
+//               await user.addPoints(10);
+//               console.log(`🎉 Stripe: First subscription bonus awarded to ${user.email}`);
+//             }
+//           }
 //         }
 //       }
 //       break;

@@ -1,7 +1,8 @@
+import mongoose from "mongoose";
 import { PointsConfig } from "./schema/pointsConfig.model.js";
 
-// Initialize default points configuration
-export const initializePointsConfig = async (adminId) => {
+// Initialize default points configuration automatically
+export const initializePointsConfig = async () => {
   try {
     // Check if configuration already exists
     const existingConfig = await PointsConfig.findOne({ isActive: true });
@@ -11,9 +12,9 @@ export const initializePointsConfig = async (adminId) => {
       return existingConfig;
     }
 
-    // Create default configuration matching the admin dashboard image
+    // Create default configuration automatically without admin requirement
     const defaultConfig = await PointsConfig.create({
-      costPerPoint: 1, // 1 point = €1 (as shown in conversion rate)
+      costPerPoint: 1, // 1 point = €1
       currency: "EUR",
       packages: [
         {
@@ -26,19 +27,35 @@ export const initializePointsConfig = async (adminId) => {
         },
         {
           id: 2,
-          points: 100,
-          cost: 95,
-          bonusLogic: "+5% extra",
-          bonusPoints: 5,
+          points: 10,
+          cost: 10,
+          bonusLogic: "No bonus",
+          bonusPoints: 0,
           popular: false,
         },
         {
           id: 3,
-          points: 500,
-          cost: 450,
-          bonusLogic: "+10% extra",
-          bonusPoints: 50,
+          points: 50,
+          cost: 50,
+          bonusLogic: "No bonus",
+          bonusPoints: 0,
+          popular: false,
+        },
+        {
+          id: 4,
+          points: 250,
+          cost: 250,
+          bonusLogic: "+5 bonus points",
+          bonusPoints: 5,
           popular: true,
+        },
+        {
+          id: 5,
+          points: 500,
+          cost: 500,
+          bonusLogic: "+15 bonus points",
+          bonusPoints: 15,
+          popular: false,
         },
       ],
       allowManualAdjustments: true,
@@ -49,11 +66,13 @@ export const initializePointsConfig = async (adminId) => {
         "Promotion",
         "Customer Service",
       ],
-      lastUpdatedBy: adminId,
+      lastUpdatedBy: new mongoose.Types.ObjectId(), // System-generated for automatic initialization
       isActive: true,
     });
 
-    console.log("Default points configuration created successfully");
+    console.log(
+      "Default points configuration created automatically - Ready for admin customization"
+    );
     return defaultConfig;
   } catch (error) {
     console.error("Error initializing points configuration:", error);

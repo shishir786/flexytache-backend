@@ -1,11 +1,16 @@
 import "dotenv/config";
 import app from "./app.js";
+import { PointsConfig } from "./points/schema/pointsConfig.model.js";
 import { SubscriptionConfig } from "./subscriptions/schema/subscriptionConfig.model.js";
 import { startSubscriptionScheduler } from "./subscriptions/subscriptionScheduler.js";
 import connectDB from "./utility/db-connect.js";
 
 connectDB()
   .then(async () => {
+    // Initialize default points configuration if it doesn't exist
+    await PointsConfig.initializeDefaultConfiguration();
+    console.log("✅ Points configuration initialized");
+
     // Initialize default subscription configurations if they don't exist
     await SubscriptionConfig.initializeDefaultPricing();
     console.log("✅ Subscription configurations initialized");

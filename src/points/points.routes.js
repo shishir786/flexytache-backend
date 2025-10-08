@@ -1,6 +1,8 @@
 import { Router } from "express";
+import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import {
+  confirmPurchase,
   getPointsBalance,
   getPointsPricing,
   purchasePoints,
@@ -22,15 +24,16 @@ router.route("/pricing").get(getPointsPricing);
 // Protected routes (require authentication)
 router.route("/balance").get(verifyJWT, getPointsBalance);
 router.route("/purchase").post(verifyJWT, purchasePoints);
+router.route("/confirm-purchase").post(verifyJWT, confirmPurchase);
 router
   .route("/transfer-commission")
   .post(verifyJWT, transferPointsWithCommission);
 
 // Admin routes (require admin role)
-router.route("/admin/config").get(verifyJWT, getPointsConfig);
-router.route("/admin/config").put(verifyJWT, updatePointsConfig);
-router.route("/admin/adjust").post(verifyJWT, manualPointAdjustment);
-router.route("/admin/stats").get(verifyJWT, getPointsStats);
-router.route("/admin/commission-stats").get(verifyJWT, getCommissionStats);
+router.route("/admin/config").get(verifyAdminJWT, getPointsConfig);
+router.route("/admin/config").put(verifyAdminJWT, updatePointsConfig);
+router.route("/admin/adjust").post(verifyAdminJWT, manualPointAdjustment);
+router.route("/admin/stats").get(verifyAdminJWT, getPointsStats);
+router.route("/admin/commission-stats").get(verifyAdminJWT, getCommissionStats);
 
 export default router;
