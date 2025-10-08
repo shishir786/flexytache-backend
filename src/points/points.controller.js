@@ -128,8 +128,7 @@ const purchasePoints = asyncHandler(async (req, res) => {
   // Here you would normally:
   // 1. Process payment with payment gateway
   // 2. Verify payment success
-  // 3. Then add points
-
+  // 3. Then add points to user's account
   // Simulating successful payment for now
   const paymentSuccess = true; // This would come from payment gateway
 
@@ -167,4 +166,86 @@ const purchasePoints = asyncHandler(async (req, res) => {
   );
 });
 
-export { getPointsBalance, getPointsPricing, purchasePoints };
+// Transfer points with commission (for booking completion)
+const transferPointsWithCommission = asyncHandler(async (req, res) => {
+  const { providerBookingId } = req.body;
+  const userId = req.user?._id;
+
+  if (!providerBookingId) {
+    throw new apiError(400, "Provider booking ID is required");
+  }
+
+  // Import ProviderBooking model
+  const { ProviderBooking } = await import(
+    "../providerBookings/schema/providerBooking.model.js"
+  );
+
+  const providerBooking = await ProviderBooking.findById(providerBookingId)
+    .populate("provider", "isPremiumMember fullName")
+    .populate("user", "fullName points");
+
+  if (!providerBooking) {
+    throw new apiError(404, "Provider booking not found");
+  }
+
+  // Check if user is authorized (must be the user or provider in the booking)
+  const isUser = providerBooking.user._id.toString() === userId.toString();
+  const isProvider =
+    providerBooking.provider._id.toString() === userId.toString();
+
+  if (!isUser && !isProvider) {
+    throw new apiError(403, "Not authorized to process this booking payment");
+  }
+
+  // Check if points have already been transferred
+  if (providerBooking.pointsTransferred) {
+    throw new apiError(
+      400,
+      "Points have already been transferred for this booking"
+    );
+  }
+
+  // Check if booking is completed
+  if (!providerBooking.userCompleted || !providerBooking.providerCompleted) {
+    throw new apiError(
+      400,
+      "Booking must be completed by both parties before points transfer"
+    );
+  }
+
+  try {
+    // Use the model method to transfer points with commission
+    await providerBooking.transferPoints();
+
+    const responseData = {
+      bookingId: providerBooking._id,
+      totalAmount: providerBooking.servicePointsPrice,
+      commissionRate: `${providerBooking.commissionRate * 100}%`,
+      platformCommission: providerBooking.platformCommission,
+      providerEarnings: providerBooking.providerEarnings,
+      providerMembership: providerBooking.provider.isPremiumMember
+        ? "Premium"
+        : "Standard",
+      transferredAt: providerBooking.pointsTransferredAt,
+    };
+
+    return res
+      .status(200)
+      .json(
+        new apiResponse(
+          200,
+          responseData,
+          `Points transferred successfully. Provider earned ${providerBooking.providerEarnings} points after ${providerBooking.commissionRate * 100}% commission.`
+        )
+      );
+  } catch (error) {
+    throw new apiError(500, `Points transfer failed: ${error.message}`);
+  }
+});
+
+export {
+  getPointsBalance,
+  getPointsPricing,
+  purchasePoints,
+  transferPointsWithCommission,
+};

@@ -107,6 +107,10 @@ const providerBookingSchema = new Schema(
         type: Boolean,
         default: false,
       },
+      resendCount: {
+        type: Number,
+        default: 0,
+      },
     },
 
     // Provider actions and timestamps
@@ -180,6 +184,19 @@ const providerBookingSchema = new Schema(
       type: Number,
       required: true, // Store the points price at time of booking
     },
+    // Commission and earnings tracking
+    commissionRate: {
+      type: Number,
+      default: null, // Store the commission rate applied (0.13 for premium, 0.15 for standard)
+    },
+    platformCommission: {
+      type: Number,
+      default: null, // Points taken as commission by platform
+    },
+    providerEarnings: {
+      type: Number,
+      default: null, // Points actually received by provider after commission
+    },
   },
   {
     timestamps: true,
@@ -234,11 +251,15 @@ providerBookingSchema.methods.generateServiceOTP = function () {
   const expirationTime = new Date();
   expirationTime.setMinutes(expirationTime.getMinutes() + 30); // 30 minutes expiry
 
+  // If this is a resend (existing OTP exists), increment resend count
+  const currentResendCount = this.serviceOTP?.resendCount || 0;
+
   this.serviceOTP = {
     code: otp,
     generatedAt: new Date(),
     expiresAt: expirationTime,
     isUsed: false,
+    resendCount: this.serviceOTP?.code ? currentResendCount + 1 : 0, // Increment if resending
   };
 
   return this.save();
@@ -323,13 +344,41 @@ providerBookingSchema.methods.transferPoints = async function () {
       throw new Error("User has insufficient points");
     }
 
-    // Transfer points: deduct from user, add to provider
-    await user.deductPoints(this.servicePointsPrice);
-    await provider.addPoints(this.servicePointsPrice);
+    // Calculate commission based on provider membership status
+    const totalAmount = this.servicePointsPrice;
+    let commissionRate;
+    let providerAmount;
+    let platformCommission;
 
-    // Mark as transferred
+    if (provider.isPremiumMember) {
+      // Premium members: 13% commission, 87% goes to provider
+      commissionRate = 0.13;
+      providerAmount = totalAmount * 0.87; // 87% to provider (keep decimals)
+      platformCommission = totalAmount * 0.13; // 13% to platform (keep decimals)
+    } else {
+      // Standard members: 15% commission, 85% goes to provider
+      commissionRate = 0.15;
+      providerAmount = totalAmount * 0.85; // 85% to provider (keep decimals)
+      platformCommission = totalAmount * 0.15; // 15% to platform (keep decimals)
+    }
+
+    // Transfer points: deduct full amount from user, add reduced amount to provider
+    await user.deductPoints(totalAmount);
+    await provider.addPoints(providerAmount);
+
+    // Mark as transferred and store commission details
     this.pointsTransferred = true;
     this.pointsTransferredAt = new Date();
+    this.commissionRate = commissionRate;
+    this.platformCommission = platformCommission;
+    this.providerEarnings = providerAmount;
+
+    console.log(`Points transfer completed:
+      - Total booking amount: ${totalAmount} points
+      - Provider membership: ${provider.isPremiumMember ? "Premium" : "Standard"}
+      - Commission rate: ${commissionRate * 100}%
+      - Platform commission: ${platformCommission} points
+      - Provider earnings: ${providerAmount} points`);
 
     return this.save();
   } catch (error) {

@@ -20,7 +20,7 @@ const storage = multer.diskStorage({
 export const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50MB limit
+    fileSize: 50 * 1024 * 1024, // 50MB limit for images and documents
   },
   fileFilter: function (req, file, cb) {
     // Accept images and videos
@@ -35,6 +35,28 @@ export const upload = multer({
       return cb(null, true);
     } else {
       cb(new Error("Only image and video files are allowed!"));
+    }
+  },
+});
+
+// Separate video upload middleware with higher file size limit
+export const videoUpload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 200 * 1024 * 1024, // 200MB limit for videos
+  },
+  fileFilter: function (req, file, cb) {
+    // Accept only video files
+    const videoTypes = /mp4|avi|mov|wmv|flv|webm|mkv/;
+    const extname = videoTypes.test(
+      path.extname(file.originalname).toLowerCase()
+    );
+    const mimetype = videoTypes.test(file.mimetype);
+
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error("Only video files are allowed for this upload!"));
     }
   },
 });

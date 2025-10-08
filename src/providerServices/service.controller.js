@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { ServiceCategory } from "../serviceCategories/schema/serviceCategory.model.js";
+import { Provider } from "../users/schema/provider.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
@@ -40,6 +41,25 @@ const createService = asyncHandler(async (req, res) => {
   const categoryExists = await ServiceCategory.findById(category);
   if (!categoryExists) {
     throw new apiError(400, "Invalid service category");
+  }
+
+  // Check service listing limits based on membership
+  const provider = await Provider.findById(userId);
+  if (!provider) {
+    throw new apiError(404, "Provider not found");
+  }
+
+  // Count current services for this provider
+  const currentServiceCount = await ProviderService.countDocuments({
+    createdBy: userId,
+  });
+
+  // Check limits: Premium members = unlimited, Standard members = 2 services max
+  if (!provider.isPremiumMember && currentServiceCount >= 2) {
+    throw new apiError(
+      403,
+      "Service limit reached. Standard members can list maximum 2 services. Upgrade to Premium for unlimited services."
+    );
   }
 
   // Handle service photo upload

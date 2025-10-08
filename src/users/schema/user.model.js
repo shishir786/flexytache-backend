@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import mongoosePaginate from "mongoose-paginate-v2";
 import baseUserSchema from "./baseUser.model.js";
 
 // User-specific schema
@@ -27,5 +28,8 @@ userSchema.methods.addPoints = function (amount) {
 
 // Extend with base schema
 userSchema.add(baseUserSchema);
+
+// Add pagination plugin
+userSchema.plugin(mongoosePaginate);
 
 export const User = mongoose.model("User", userSchema);

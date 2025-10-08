@@ -9,8 +9,10 @@ import {
   getBookingDetails,
   getBookingStats,
   getProviderBookings,
+  getProviderEarnings,
   markProviderCompleted,
   rejectBooking,
+  resendServiceOTP,
   startService,
 } from "./providerBooking.controller.js";
 
@@ -22,6 +24,7 @@ router.use(verifyJWT);
 // Booking management routes
 router.route("/").get(getProviderBookings); // Get all bookings for provider
 router.route("/stats").get(getBookingStats); // Get booking statistics
+router.route("/earnings").get(getProviderEarnings); // Get provider earnings summary
 
 // Individual booking operations
 router.route("/:bookingId").get(getBookingDetails); // Get specific booking details
@@ -32,6 +35,7 @@ router.route("/:bookingId/cancel").patch(cancelBooking); // Cancel booking
 // Service operations
 router.route("/:bookingId/start").patch(startService); // Start service with OTP
 router.route("/:bookingId/generate-otp").post(generateServiceOTP); // Generate OTP for service
+router.route("/:bookingId/resend-otp").post(resendServiceOTP); // Resend OTP for service
 router
   .route("/:bookingId/complete")
   .patch(upload.array("serviceImages", 10), completeService); // Complete service

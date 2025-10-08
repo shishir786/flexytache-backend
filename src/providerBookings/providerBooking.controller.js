@@ -212,15 +212,6 @@ const generateServiceOTP = asyncHandler(async (req, res) => {
   // Generate OTP
   await providerBooking.generateServiceOTP();
 
-  // Update status to pending
-  providerBooking.status = "pending";
-  await providerBooking.save();
-
-  // Update original booking status
-  await Booking.findByIdAndUpdate(bookingId, {
-    status: "pending",
-  });
-
   // Send OTP email to user
   try {
     await EmailService.sendServiceOTPEmail(
@@ -243,12 +234,99 @@ const generateServiceOTP = asyncHandler(async (req, res) => {
     new apiResponse(
       200,
       {
-        otp: providerBooking.serviceOTP.code,
+        // otp: providerBooking.serviceOTP.code,
         expiresAt: providerBooking.serviceOTP.expiresAt,
         emailSent: true,
         userEmail: providerBooking.user.email,
       },
       "Service OTP generated and sent to user's email successfully"
+    )
+  );
+});
+
+// Resend OTP for starting service
+const resendServiceOTP = asyncHandler(async (req, res) => {
+  const { bookingId } = req.params;
+  const providerId = req.user._id;
+
+  const providerBooking = await ProviderBooking.findOne({
+    bookingId: bookingId,
+    provider: providerId,
+  })
+    .populate("user", "fullname email") // Get user details for email
+    .populate("provider", "fullname") // Get provider name for email
+    .populate("service", "name"); // Get service name for email
+
+  if (!providerBooking) {
+    throw new apiError(404, "Booking not found or you don't have access to it");
+  }
+
+  // Check if OTP was previously generated
+  if (!providerBooking.serviceOTP.code) {
+    throw new apiError(
+      400,
+      "No OTP has been generated yet. Please generate OTP first."
+    );
+  }
+
+  // Check if booking status allows resend
+  if (!["pending", "accepted"].includes(providerBooking.status)) {
+    throw new apiError(
+      400,
+      "Can only resend OTP for accepted or pending bookings"
+    );
+  }
+
+  // Check if booking date is today or has passed
+  const today = new Date();
+  const bookingDate = new Date(providerBooking.bookingDate);
+  today.setHours(0, 0, 0, 0);
+  bookingDate.setHours(0, 0, 0, 0);
+
+  if (bookingDate > today) {
+    throw new apiError(400, "Cannot resend OTP before the booking date");
+  }
+
+  // Check if enough time has passed since last OTP generation/resend (prevent spam)
+  const lastOTPTime = new Date(providerBooking.serviceOTP.generatedAt);
+  const now = new Date();
+  const timeDifference = (now - lastOTPTime) / (1000 * 60); // difference in minutes
+
+  if (timeDifference < 2) {
+    throw new apiError(
+      400,
+      `Please wait ${Math.ceil(2 - timeDifference)} more minute(s) before requesting a new OTP`
+    );
+  }
+
+  // Generate new OTP
+  await providerBooking.generateServiceOTP();
+
+  // Send OTP email to user
+  try {
+    await EmailService.sendServiceOTPEmail(
+      providerBooking.user.email,
+      providerBooking.serviceOTP.code,
+      providerBooking.user.fullname,
+      providerBooking.provider.fullname,
+      providerBooking.service.name
+    );
+    console.log("✅ Service OTP resent to user:", providerBooking.user.email);
+  } catch (emailError) {
+    console.error("❌ Failed to resend OTP email:", emailError);
+    // Don't fail the request if email fails, just log the error
+  }
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        expiresAt: providerBooking.serviceOTP.expiresAt,
+        emailSent: true,
+        userEmail: providerBooking.user.email,
+        resendCount: providerBooking.serviceOTP.resendCount || 1,
+      },
+      "Service OTP resent to user's email successfully"
     )
   );
 });
@@ -272,8 +350,11 @@ const startService = asyncHandler(async (req, res) => {
     throw new apiError(404, "Booking not found or you don't have access to it");
   }
 
-  if (providerBooking.status !== "pending") {
-    throw new apiError(400, "Can only start service for pending bookings");
+  if (!["accepted", "pending"].includes(providerBooking.status)) {
+    throw new apiError(
+      400,
+      "Can only start service for accepted or pending bookings"
+    );
   }
 
   try {
@@ -459,6 +540,167 @@ const markProviderCompleted = asyncHandler(async (req, res) => {
     .json(new apiResponse(200, response, "Booking marked as completed"));
 });
 
+// Get provider earnings summary
+const getProviderEarnings = asyncHandler(async (req, res) => {
+  const providerId = req.user._id;
+  const { startDate, endDate, period = "all" } = req.query;
+
+  let dateFilter = {};
+  if (period !== "all") {
+    const now = new Date();
+    switch (period) {
+      case "week":
+        dateFilter.pointsTransferredAt = {
+          $gte: new Date(now.setDate(now.getDate() - 7)),
+        };
+        break;
+      case "month":
+        dateFilter.pointsTransferredAt = {
+          $gte: new Date(now.setMonth(now.getMonth() - 1)),
+        };
+        break;
+      case "year":
+        dateFilter.pointsTransferredAt = {
+          $gte: new Date(now.setFullYear(now.getFullYear() - 1)),
+        };
+        break;
+    }
+  }
+
+  if (startDate && endDate) {
+    dateFilter.pointsTransferredAt = {
+      $gte: new Date(startDate),
+      $lte: new Date(endDate),
+    };
+  }
+
+  try {
+    // Get earnings summary
+    const earningsSummary = await ProviderBooking.aggregate([
+      {
+        $match: {
+          provider: providerId,
+          pointsTransferred: true,
+          ...dateFilter,
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalEarnings: { $sum: "$providerEarnings" },
+          totalBookingValue: { $sum: "$servicePointsPrice" },
+          totalCommissionPaid: { $sum: "$platformCommission" },
+          totalTransactions: { $sum: 1 },
+          averageEarningsPerBooking: { $avg: "$providerEarnings" },
+          averageCommissionRate: { $avg: "$commissionRate" },
+        },
+      },
+    ]);
+
+    // Get recent earning transactions
+    const recentEarnings = await ProviderBooking.find({
+      provider: providerId,
+      pointsTransferred: true,
+      ...dateFilter,
+    })
+      .populate("user", "fullName")
+      .populate("service", "title")
+      .sort({ pointsTransferredAt: -1 })
+      .limit(10)
+      .select(
+        "servicePointsPrice platformCommission providerEarnings commissionRate pointsTransferredAt"
+      );
+
+    // Get commission breakdown by period
+    const monthlyBreakdown = await ProviderBooking.aggregate([
+      {
+        $match: {
+          provider: providerId,
+          pointsTransferred: true,
+          pointsTransferredAt: {
+            $gte: new Date(new Date().setMonth(new Date().getMonth() - 12)),
+          },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            year: { $year: "$pointsTransferredAt" },
+            month: { $month: "$pointsTransferredAt" },
+          },
+          totalEarnings: { $sum: "$providerEarnings" },
+          totalCommission: { $sum: "$platformCommission" },
+          transactionCount: { $sum: 1 },
+        },
+      },
+      {
+        $sort: { "_id.year": -1, "_id.month": -1 },
+      },
+      { $limit: 12 },
+    ]);
+
+    const summary = earningsSummary[0] || {
+      totalEarnings: 0,
+      totalBookingValue: 0,
+      totalCommissionPaid: 0,
+      totalTransactions: 0,
+      averageEarningsPerBooking: 0,
+      averageCommissionRate: 0,
+    };
+
+    // Get provider info for membership status
+    const { Provider } = await import("../users/schema/provider.model.js");
+    const provider =
+      await Provider.findById(providerId).select("isPremiumMember");
+
+    const responseData = {
+      summary: {
+        totalEarnings: summary.totalEarnings,
+        totalBookingValue: summary.totalBookingValue,
+        totalCommissionPaid: summary.totalCommissionPaid,
+        totalTransactions: summary.totalTransactions,
+        averageEarningsPerBooking: Math.round(
+          summary.averageEarningsPerBooking || 0
+        ),
+        currentCommissionRate: provider?.isPremiumMember ? "13%" : "15%",
+        averageCommissionRate: `${(summary.averageCommissionRate * 100).toFixed(1)}%`,
+        membershipType: provider?.isPremiumMember ? "Premium" : "Standard",
+        commissionSavings: provider?.isPremiumMember
+          ? Math.round(summary.totalBookingValue * 0.02) // 2% savings (15% - 13%)
+          : 0,
+      },
+      recentEarnings: recentEarnings.map((earning) => ({
+        id: earning._id,
+        user: earning.user.fullName,
+        service: earning.service.title,
+        bookingValue: earning.servicePointsPrice,
+        commission: earning.platformCommission,
+        earnings: earning.providerEarnings,
+        commissionRate: `${earning.commissionRate * 100}%`,
+        earnedAt: earning.pointsTransferredAt,
+      })),
+      monthlyBreakdown: monthlyBreakdown.map((month) => ({
+        period: `${month._id.year}-${month._id.month.toString().padStart(2, "0")}`,
+        earnings: month.totalEarnings,
+        commission: month.totalCommission,
+        transactions: month.transactionCount,
+      })),
+    };
+
+    return res
+      .status(200)
+      .json(
+        new apiResponse(
+          200,
+          responseData,
+          "Provider earnings retrieved successfully"
+        )
+      );
+  } catch (error) {
+    throw new apiError(500, `Failed to retrieve earnings: ${error.message}`);
+  }
+});
+
 export {
   acceptBooking,
   cancelBooking,
@@ -467,7 +709,9 @@ export {
   getBookingDetails,
   getBookingStats,
   getProviderBookings,
+  getProviderEarnings,
   markProviderCompleted,
   rejectBooking,
+  resendServiceOTP,
   startService,
 };

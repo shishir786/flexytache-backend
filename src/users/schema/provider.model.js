@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import mongoosePaginate from "mongoose-paginate-v2";
 import baseUserSchema from "./baseUser.model.js";
 
 // Provider-specific schema
@@ -25,10 +26,22 @@ const providerSchema = new Schema({
   isVerified: { type: Boolean, default: false },
   verificationDate: { type: Date },
 
-  // Provider media
-  featureVideo: {
-    url: { type: String },
-    uploadedAt: { type: Date, default: Date.now },
+  // Provider media - Feature Videos (Max 3)
+  featureVideos: {
+    type: [
+      {
+        url: { type: String, required: true },
+        title: { type: String, maxlength: 100 }, // Optional video title
+        uploadedAt: { type: Date, default: Date.now },
+      },
+    ],
+    validate: {
+      validator: function (videos) {
+        return videos.length <= 3;
+      },
+      message: "Maximum 3 feature videos allowed",
+    },
+    default: [],
   },
 
   // Ratings & reviews
@@ -96,5 +109,8 @@ providerSchema.virtual("profileCompletion").get(function () {
 
   return Math.round((completedFields / totalFields) * 100);
 });
+
+// Add pagination plugin
+providerSchema.plugin(mongoosePaginate);
 
 export const Provider = mongoose.model("Provider", providerSchema);

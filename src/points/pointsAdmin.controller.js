@@ -268,7 +268,166 @@ const getPointsStats = asyncHandler(async (req, res) => {
     );
 });
 
+// Get commission statistics (Admin only)
+const getCommissionStats = asyncHandler(async (req, res) => {
+  const adminRole = req.user?.role;
+
+  if (adminRole !== "admin") {
+    throw new apiError(403, "Only admins can access commission statistics");
+  }
+
+  try {
+    const { ProviderBooking } = await import(
+      "../providerBookings/schema/providerBooking.model.js"
+    );
+
+    // Get all completed bookings with commission data
+    const commissionData = await ProviderBooking.aggregate([
+      {
+        $match: {
+          pointsTransferred: true,
+          platformCommission: { $exists: true, $ne: null },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalCommissionEarned: { $sum: "$platformCommission" },
+          totalProviderEarnings: { $sum: "$providerEarnings" },
+          totalTransactions: { $sum: 1 },
+          averageCommissionRate: { $avg: "$commissionRate" },
+          totalBookingValue: { $sum: "$servicePointsPrice" },
+        },
+      },
+    ]);
+
+    // Get commission breakdown by membership type
+    const membershipBreakdown = await ProviderBooking.aggregate([
+      {
+        $match: {
+          pointsTransferred: true,
+          platformCommission: { $exists: true, $ne: null },
+        },
+      },
+      {
+        $lookup: {
+          from: "providers",
+          localField: "provider",
+          foreignField: "_id",
+          as: "providerData",
+        },
+      },
+      {
+        $unwind: "$providerData",
+      },
+      {
+        $group: {
+          _id: "$providerData.isPremiumMember",
+          totalCommission: { $sum: "$platformCommission" },
+          totalEarnings: { $sum: "$providerEarnings" },
+          transactionCount: { $sum: 1 },
+          averageCommissionRate: { $avg: "$commissionRate" },
+        },
+      },
+    ]);
+
+    // Get recent commission transactions
+    const recentTransactions = await ProviderBooking.find({
+      pointsTransferred: true,
+      platformCommission: { $exists: true, $ne: null },
+    })
+      .populate("provider", "fullName isPremiumMember")
+      .populate("user", "fullName")
+      .populate("service", "title")
+      .sort({ pointsTransferredAt: -1 })
+      .limit(10)
+      .select(
+        "servicePointsPrice platformCommission providerEarnings commissionRate pointsTransferredAt"
+      );
+
+    const stats = commissionData[0] || {
+      totalCommissionEarned: 0,
+      totalProviderEarnings: 0,
+      totalTransactions: 0,
+      averageCommissionRate: 0,
+      totalBookingValue: 0,
+    };
+
+    // Format membership breakdown
+    const formattedBreakdown = {
+      premium: membershipBreakdown.find((item) => item._id === true) || {
+        totalCommission: 0,
+        totalEarnings: 0,
+        transactionCount: 0,
+        averageCommissionRate: 0.13,
+      },
+      standard: membershipBreakdown.find((item) => item._id === false) || {
+        totalCommission: 0,
+        totalEarnings: 0,
+        transactionCount: 0,
+        averageCommissionRate: 0.15,
+      },
+    };
+
+    const responseData = {
+      overall: {
+        totalCommissionEarned: stats.totalCommissionEarned,
+        totalProviderEarnings: stats.totalProviderEarnings,
+        totalTransactions: stats.totalTransactions,
+        totalBookingValue: stats.totalBookingValue,
+        averageCommissionRate: `${(stats.averageCommissionRate * 100).toFixed(1)}%`,
+        commissionPercentage:
+          stats.totalBookingValue > 0
+            ? `${((stats.totalCommissionEarned / stats.totalBookingValue) * 100).toFixed(1)}%`
+            : "0%",
+      },
+      membershipBreakdown: {
+        premium: {
+          ...formattedBreakdown.premium,
+          membershipType: "Premium (13% commission)",
+          averageCommissionRate: `${(formattedBreakdown.premium.averageCommissionRate * 100).toFixed(1)}%`,
+        },
+        standard: {
+          ...formattedBreakdown.standard,
+          membershipType: "Standard (15% commission)",
+          averageCommissionRate: `${(formattedBreakdown.standard.averageCommissionRate * 100).toFixed(1)}%`,
+        },
+      },
+      recentTransactions: recentTransactions.map((transaction) => ({
+        id: transaction._id,
+        provider: transaction.provider.fullName,
+        user: transaction.user.fullName,
+        service: transaction.service.title,
+        membershipType: transaction.provider.isPremiumMember
+          ? "Premium"
+          : "Standard",
+        bookingValue: transaction.servicePointsPrice,
+        commission: transaction.platformCommission,
+        providerEarnings: transaction.providerEarnings,
+        commissionRate: `${transaction.commissionRate * 100}%`,
+        transferredAt: transaction.pointsTransferredAt,
+      })),
+    };
+
+    return res
+      .status(200)
+      .json(
+        new apiResponse(
+          200,
+          responseData,
+          "Commission statistics retrieved successfully"
+        )
+      );
+  } catch (error) {
+    throw new apiError(
+      500,
+      `Failed to retrieve commission statistics: ${error.message}`
+    );
+  }
+});
+
 export {
+  getCommissionStats,
   getPointsConfig,
   getPointsStats,
   manualPointAdjustment,

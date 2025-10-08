@@ -8,8 +8,8 @@ import { Booking } from "./schema/booking.model.js";
 
 // Create a new booking
 const createBooking = asyncHandler(async (req, res) => {
-  const { serviceId, bookingDate, address, apartmentNumber, details } =
-    req.body || {};
+  const { serviceId } = req.params; // Correctly get serviceId from URL
+  const { bookingDate, address, apartmentNumber, details } = req.body || {};
 
   const userId = req.user?._id;
 
@@ -17,12 +17,9 @@ const createBooking = asyncHandler(async (req, res) => {
     throw new apiError(401, "User not authenticated");
   }
 
-  // Only require serviceId, bookingDate, and address
-  if (!serviceId || !bookingDate || !address) {
-    throw new apiError(
-      400,
-      "Missing required fields: serviceId, bookingDate, and address"
-    );
+  // Validate required fields from the body
+  if (!bookingDate || !address) {
+    throw new apiError(400, "Missing required fields: bookingDate and address");
   }
 
   // Check if service exists
@@ -419,11 +416,16 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
 
   // Check if booking is in valid state to be completed
   if (!["in-progress", "completed"].includes(booking.status)) {
-    throw new apiError(400, "Booking must be in-progress or completed to mark as completed");
+    throw new apiError(
+      400,
+      "Booking must be in-progress or completed to mark as completed"
+    );
   }
 
   // Find corresponding provider booking
-  const providerBooking = await ProviderBooking.findOne({ bookingId: booking._id });
+  const providerBooking = await ProviderBooking.findOne({
+    bookingId: booking._id,
+  });
   if (!providerBooking) {
     throw new apiError(404, "Provider booking not found");
   }
@@ -441,7 +443,7 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
     pointsTransferred: providerBooking.pointsTransferred,
     message: providerBooking.pointsTransferred
       ? "Booking completed and points transferred!"
-      : "Booking marked as completed. Waiting for provider confirmation."
+      : "Booking marked as completed. Waiting for provider confirmation.",
   };
 
   return res

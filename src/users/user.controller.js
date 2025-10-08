@@ -86,6 +86,7 @@ const updateAvatar = asyncHandler(async (req, res) => {
 const uploadFeatureVideo = asyncHandler(async (req, res) => {
   const videoLocalPath = req.file?.path;
   const userId = req.user?._id;
+  const { title } = req.body; // Optional video title
 
   if (!videoLocalPath) {
     throw new apiError(400, "Video file is required");
@@ -97,6 +98,14 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
     throw new apiError(403, "Only providers can upload feature videos");
   }
 
+  // Check if provider already has 3 videos (maximum limit)
+  if (provider.featureVideos && provider.featureVideos.length >= 3) {
+    throw new apiError(
+      400,
+      "Maximum 3 feature videos allowed. Please delete one before adding another."
+    );
+  }
+
   // Upload video to local storage
   const videoUpload = await saveToLocal(videoLocalPath);
 
@@ -104,33 +113,39 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
     throw new apiError(400, "Video upload failed");
   }
 
-  // Update provider with feature video
+  // Add new video to the featureVideos array
+  const newVideo = {
+    url: videoUpload.url,
+    title: title || "",
+    uploadedAt: new Date(),
+  };
+
   const updatedProvider = await Provider.findByIdAndUpdate(
     userId,
     {
-      $set: {
-        featureVideo: {
-          url: videoUpload.url,
-          uploadedAt: new Date(),
-        },
-      },
+      $push: { featureVideos: newVideo },
     },
     { new: true }
   ).select("-password -refreshToken");
 
-  return res
-    .status(200)
-    .json(
-      new apiResponse(
-        200,
-        { featureVideo: updatedProvider.featureVideo },
-        "Feature video uploaded successfully"
-      )
-    );
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        featureVideos: updatedProvider.featureVideos,
+        addedVideo:
+          updatedProvider.featureVideos[
+            updatedProvider.featureVideos.length - 1
+          ],
+      },
+      "Feature video uploaded successfully"
+    )
+  );
 });
 
 const deleteFeatureVideo = asyncHandler(async (req, res) => {
   const userId = req.user?._id;
+  const { videoId } = req.params; // Video ID to delete
 
   // Check if user is a provider
   const provider = await Provider.findById(userId);
@@ -138,20 +153,59 @@ const deleteFeatureVideo = asyncHandler(async (req, res) => {
     throw new apiError(403, "Only providers can manage feature videos");
   }
 
-  if (!provider.featureVideo?.url) {
-    throw new apiError(404, "No feature video found");
+  if (!provider.featureVideos || provider.featureVideos.length === 0) {
+    throw new apiError(404, "No feature videos found");
   }
 
-  // Remove feature video from provider
+  // Find the video to delete
+  const videoToDelete = provider.featureVideos.find(
+    (video) => video._id.toString() === videoId
+  );
+
+  if (!videoToDelete) {
+    throw new apiError(404, "Feature video not found");
+  }
+
+  // Remove the specific video from the array
   const updatedProvider = await Provider.findByIdAndUpdate(
     userId,
-    { $unset: { featureVideo: 1 } },
+    { $pull: { featureVideos: { _id: videoId } } },
     { new: true }
   ).select("-password -refreshToken");
 
-  return res
-    .status(200)
-    .json(new apiResponse(200, {}, "Feature video deleted successfully"));
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        featureVideos: updatedProvider.featureVideos,
+        deletedVideoId: videoId,
+      },
+      "Feature video deleted successfully"
+    )
+  );
+});
+
+// Get all feature videos for the authenticated provider
+const getFeatureVideos = asyncHandler(async (req, res) => {
+  const userId = req.user?._id;
+
+  // Check if user is a provider
+  const provider = await Provider.findById(userId).select("featureVideos");
+  if (!provider) {
+    throw new apiError(403, "Only providers can access feature videos");
+  }
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        featureVideos: provider.featureVideos || [],
+        totalVideos: provider.featureVideos?.length || 0,
+        remainingSlots: 3 - (provider.featureVideos?.length || 0),
+      },
+      "Feature videos retrieved successfully"
+    )
+  );
 });
 
 const getProviderProfile = asyncHandler(async (req, res) => {
@@ -232,13 +286,313 @@ const deleteUser = asyncHandler(async (req, res) => {
     );
 });
 
+// =======================================================
+// Admin Functions (Admin only)
+// =======================================================
+
+// Get all users (Admin only)
+const getAllUsers = asyncHandler(async (req, res) => {
+  const { page = 1, limit = 10, search, role } = req.query;
+
+  const query = {};
+
+  // Search by name or email
+  if (search) {
+    query.$or = [
+      { fullname: { $regex: search, $options: "i" } },
+      { email: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  // Filter by role if specified
+  if (role) {
+    query.role = role;
+  }
+
+  const options = {
+    page: parseInt(page),
+    limit: parseInt(limit),
+    sort: { createdAt: -1 },
+    select: "-password -refreshToken",
+  };
+
+  const users = await User.paginate(query, options);
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        users: users.docs,
+        pagination: {
+          currentPage: users.page,
+          totalPages: users.totalPages,
+          totalUsers: users.totalDocs,
+          hasNextPage: users.hasNextPage,
+          hasPrevPage: users.hasPrevPage,
+        },
+      },
+      "Users retrieved successfully"
+    )
+  );
+});
+
+// Get all providers (Admin only)
+const getAllProviders = asyncHandler(async (req, res) => {
+  const { page = 1, limit = 10, search, status } = req.query;
+
+  const query = {};
+
+  // Search by name or email
+  if (search) {
+    query.$or = [
+      { fullname: { $regex: search, $options: "i" } },
+      { email: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  // Filter by status if specified
+  if (status) {
+    query.status = status;
+  }
+
+  const options = {
+    page: parseInt(page),
+    limit: parseInt(limit),
+    sort: { createdAt: -1 },
+    select: "-password -refreshToken",
+  };
+
+  const providers = await Provider.paginate(query, options);
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        providers: providers.docs,
+        pagination: {
+          currentPage: providers.page,
+          totalPages: providers.totalPages,
+          totalProviders: providers.totalDocs,
+          hasNextPage: providers.hasNextPage,
+          hasPrevPage: providers.hasPrevPage,
+        },
+      },
+      "Providers retrieved successfully"
+    )
+  );
+});
+
+// Get user by ID (Admin only)
+const getUserById = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+
+  const user = await User.findById(userId).select("-password -refreshToken");
+
+  if (!user) {
+    throw new apiError(404, "User not found");
+  }
+
+  const formattedUser = formatUserForResponse(user);
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, formattedUser, "User retrieved successfully"));
+});
+
+// Get provider by ID (Admin only)
+const getProviderById = asyncHandler(async (req, res) => {
+  const { providerId } = req.params;
+
+  const provider = await Provider.findById(providerId).select(
+    "-password -refreshToken"
+  );
+
+  if (!provider) {
+    throw new apiError(404, "Provider not found");
+  }
+
+  const formattedProvider = formatUserForResponse(provider);
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(200, formattedProvider, "Provider retrieved successfully")
+    );
+});
+
+// Update user by ID (Admin only)
+const updateUserById = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+  const { firstName, lastName, email, mobile, role } = req.body;
+
+  if (!(firstName || lastName || email || mobile || role)) {
+    throw new apiError(400, "Please provide at least one field to update");
+  }
+
+  // Build update object
+  const updateData = {};
+  if (email) updateData.email = email;
+  if (mobile) updateData.mobile = mobile;
+  if (role) updateData.role = role;
+
+  // Combine firstName and lastName if provided
+  if (firstName || lastName) {
+    const currentUser = await User.findById(userId);
+    if (!currentUser) {
+      throw new apiError(404, "User not found");
+    }
+
+    const currentFirstName = currentUser.fullname.split(" ")[0] || "";
+    const currentLastName =
+      currentUser.fullname.split(" ").slice(1).join(" ") || "";
+
+    const newFirstName = firstName || currentFirstName;
+    const newLastName = lastName || currentLastName;
+    updateData.fullname = combineNames(newFirstName, newLastName);
+  }
+
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  ).select("-password -refreshToken");
+
+  if (!user) {
+    throw new apiError(404, "User not found");
+  }
+
+  const formattedUser = formatUserForResponse(user);
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, formattedUser, "User updated successfully"));
+});
+
+// Update provider by ID (Admin only)
+const updateProviderById = asyncHandler(async (req, res) => {
+  const { providerId } = req.params;
+  const {
+    firstName,
+    lastName,
+    email,
+    mobile,
+    description,
+    hourlyPrice,
+    status,
+  } = req.body;
+
+  if (
+    !(
+      firstName ||
+      lastName ||
+      email ||
+      mobile ||
+      description ||
+      hourlyPrice ||
+      status
+    )
+  ) {
+    throw new apiError(400, "Please provide at least one field to update");
+  }
+
+  // Build update object
+  const updateData = {};
+  if (email) updateData.email = email;
+  if (mobile) updateData.mobile = mobile;
+  if (description) updateData.description = description;
+  if (hourlyPrice) updateData.hourlyPrice = hourlyPrice;
+  if (status) updateData.status = status;
+
+  // Combine firstName and lastName if provided
+  if (firstName || lastName) {
+    const currentProvider = await Provider.findById(providerId);
+    if (!currentProvider) {
+      throw new apiError(404, "Provider not found");
+    }
+
+    const currentFirstName = currentProvider.fullname.split(" ")[0] || "";
+    const currentLastName =
+      currentProvider.fullname.split(" ").slice(1).join(" ") || "";
+
+    const newFirstName = firstName || currentFirstName;
+    const newLastName = lastName || currentLastName;
+    updateData.fullname = combineNames(newFirstName, newLastName);
+  }
+
+  const provider = await Provider.findByIdAndUpdate(
+    providerId,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  ).select("-password -refreshToken");
+
+  if (!provider) {
+    throw new apiError(404, "Provider not found");
+  }
+
+  const formattedProvider = formatUserForResponse(provider);
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(200, formattedProvider, "Provider updated successfully")
+    );
+});
+
+// Delete user by ID (Admin only)
+const deleteUserById = asyncHandler(async (req, res) => {
+  const { userId } = req.params;
+
+  const user = await User.findByIdAndDelete(userId);
+
+  if (!user) {
+    throw new apiError(404, "User not found");
+  }
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(200, {}, `User ${user.fullname} deleted successfully`)
+    );
+});
+
+// Delete provider by ID (Admin only)
+const deleteProviderById = asyncHandler(async (req, res) => {
+  const { providerId } = req.params;
+
+  const provider = await Provider.findByIdAndDelete(providerId);
+
+  if (!provider) {
+    throw new apiError(404, "Provider not found");
+  }
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        {},
+        `Provider ${provider.fullname} deleted successfully`
+      )
+    );
+});
+
 export {
   currentUser,
   deleteFeatureVideo,
+  deleteProviderById,
   deleteUser,
+  deleteUserById,
+  getAllProviders,
+  // Admin functions
+  getAllUsers,
+  getFeatureVideos,
   getOwnProviderProfile,
+  getProviderById,
   getProviderProfile,
+  getUserById,
   updateAvatar,
+  updateProviderById,
   updateUser,
+  updateUserById,
   uploadFeatureVideo,
 };
