@@ -5,10 +5,12 @@ import {
   addBookingRating,
   cancelBooking,
   createBooking,
+  debugBookingStatus,
   getBookingById,
   getCancellationReasons,
   getUserBookings,
   markBookingCompleted,
+  syncLoyaltyProgress,
   updateBookingStatus,
 } from "./booking.controller.js";
 
@@ -21,6 +23,8 @@ router.use(verifyJWT);
 router.route("/").get(getUserBookings);
 router.route("/service/:serviceId").post(createBooking); // Create booking for a specific service
 router.route("/cancellation-reasons").get(getCancellationReasons);
+router.route("/sync-loyalty").post(syncLoyaltyProgress); // One-time sync for existing bookings
+router.route("/debug-status").get(debugBookingStatus); // Debug endpoint to check booking status
 
 // Booking management routes
 router.route("/:bookingId").get(getBookingById).patch(cancelBooking); // Changed from /:bookingId/cancel

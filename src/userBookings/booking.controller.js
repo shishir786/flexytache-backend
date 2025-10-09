@@ -1,3 +1,6 @@
+import { LoyaltyConfig } from "../loyalty/schema/loyaltyConfig.model.js";
+import { LoyaltyCoupon } from "../loyalty/schema/loyaltyCoupon.model.js";
+import { UserLoyalty } from "../loyalty/schema/userLoyalty.model.js";
 import { ProviderBooking } from "../providerBookings/schema/providerBooking.model.js";
 import { ProviderService } from "../providerServices/schema/providerService.model.js";
 import { User } from "../users/schema/user.model.js";
@@ -73,6 +76,13 @@ const createBooking = asyncHandler(async (req, res) => {
     // Default values - can be updated later
     status: "pending",
   });
+
+  // Add booking reference to user's bookings array
+  await User.findByIdAndUpdate(
+    userId,
+    { $addToSet: { bookings: booking._id } }, // $addToSet prevents duplicates
+    { new: true }
+  );
 
   // Create corresponding provider booking entry
   const providerBooking = await ProviderBooking.create({
@@ -438,9 +448,72 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
   // Use the provider booking method to check and transfer points
   await providerBooking.markUserCompleted();
 
+  // Update loyalty progress when booking is completed
+  let loyaltyUpdate = null;
+  let newCoupon = null;
+  try {
+    // Get or create user loyalty record
+    const userLoyalty = await UserLoyalty.findOrCreateUserLoyalty(userId);
+
+    // Get user's premium status
+    const user = await User.findById(userId);
+    const isPremiumMember = user?.subscriptionDetails?.isActive || false;
+
+    // Update premium status in loyalty record
+    userLoyalty.isPremiumMember = isPremiumMember;
+
+    // Update progress and check for coupon generation
+    const updateResult = await userLoyalty.updateProgress(1);
+
+    if (updateResult.couponGenerated) {
+      // Generate coupon for completed cycle
+      newCoupon = await LoyaltyCoupon.createLoyaltyCoupon(
+        userId,
+        isPremiumMember
+      );
+
+      // Update coupon statistics
+      userLoyalty.totalCouponsGenerated += 1;
+      await userLoyalty.save();
+    }
+
+    // Award points for booking completion
+    const config = await LoyaltyConfig.findOne({ isActive: true });
+    const pointsEarned = config?.pointRewards?.bookingCompletion || 10;
+
+    // Add points to user
+    if (user) {
+      await user.addPoints(pointsEarned);
+      userLoyalty.totalPointsEarned += pointsEarned;
+      await userLoyalty.save();
+    }
+
+    loyaltyUpdate = {
+      totalBookingsCompleted: userLoyalty.totalBookingsCompleted,
+      bookingsTowardNextCoupon: updateResult.bookingsTowardNext,
+      requiredBookings: updateResult.requiredBookings,
+      progressPercentage: updateResult.progressPercentage,
+      couponGenerated: updateResult.couponGenerated,
+      pointsEarned,
+      newCoupon: newCoupon
+        ? {
+            code: newCoupon.couponCode,
+            title: newCoupon.title,
+            description: newCoupon.description,
+            discountValue: newCoupon.discountValue,
+            expiresAt: newCoupon.expiresAt,
+          }
+        : null,
+    };
+  } catch (error) {
+    console.error("Error updating loyalty progress:", error);
+    // Don't fail the booking completion if loyalty update fails
+  }
+
   const response = {
     booking,
     pointsTransferred: providerBooking.pointsTransferred,
+    loyaltyUpdate,
     message: providerBooking.pointsTransferred
       ? "Booking completed and points transferred!"
       : "Booking marked as completed. Waiting for provider confirmation.",
@@ -451,14 +524,223 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
     .json(new apiResponse(200, response, "Booking marked as completed"));
 });
 
+// Sync existing completed bookings with loyalty system (one-time function)
+const syncLoyaltyProgress = asyncHandler(async (req, res) => {
+  const userId = req.user?._id;
+
+  if (!userId) {
+    throw new apiError(401, "User not authenticated");
+  }
+
+  try {
+    // First, fix the user's bookings array by adding all their bookings
+    const allUserBookings = await Booking.find({ user: userId }).select("_id");
+    const bookingIds = allUserBookings.map((b) => b._id);
+
+    await User.findByIdAndUpdate(
+      userId,
+      { $addToSet: { bookings: { $each: bookingIds } } }, // Add all booking IDs to user's array
+      { new: true }
+    );
+
+    // Count completed bookings for this user with more flexible criteria
+    const completedBookingsCount = await Booking.countDocuments({
+      user: userId,
+      $or: [
+        // Both user and system completed
+        { userCompleted: true, status: "completed" },
+        // User marked as completed (even if status is in-progress)
+        { userCompleted: true, providerCompleted: true },
+        // System marked as completed (even if user didn't explicitly mark)
+        { status: "completed" },
+        // Both user and provider completed
+        { userCompleted: true, status: "in-progress", providerCompleted: true },
+      ],
+      status: { $ne: "cancelled" }, // Exclude cancelled bookings
+    });
+
+    if (completedBookingsCount === 0) {
+      return res
+        .status(200)
+        .json(
+          new apiResponse(
+            200,
+            { message: "No completed bookings found" },
+            "Loyalty sync completed"
+          )
+        );
+    }
+
+    // Get or create user loyalty record
+    const userLoyalty = await UserLoyalty.findOrCreateUserLoyalty(userId);
+
+    // Get user's premium status
+    const user = await User.findById(userId);
+    const isPremiumMember = user?.subscriptionDetails?.isActive || false;
+
+    // Update premium status
+    userLoyalty.isPremiumMember = isPremiumMember;
+
+    // Calculate how many bookings to add
+    const bookingsToAdd =
+      completedBookingsCount - userLoyalty.totalBookingsCompleted;
+
+    if (bookingsToAdd <= 0) {
+      return res.status(200).json(
+        new apiResponse(
+          200,
+          {
+            message: "Loyalty progress is already up to date",
+            currentProgress: {
+              totalBookingsCompleted: userLoyalty.totalBookingsCompleted,
+              bookingsTowardNextCoupon: userLoyalty.bookingsTowardNextCoupon,
+            },
+          },
+          "Loyalty sync completed"
+        )
+      );
+    }
+
+    // Update progress for all missing bookings
+    const updateResult = await userLoyalty.updateProgress(bookingsToAdd);
+
+    let newCoupons = [];
+    if (updateResult.couponGenerated) {
+      // Calculate how many coupons should be generated
+      const config = await LoyaltyConfig.findOne({ isActive: true });
+      const requiredBookings = isPremiumMember
+        ? config.bookingRequirements.premiumMembers
+        : config.bookingRequirements.nonPremiumMembers;
+
+      const totalCouponsEarned = Math.floor(
+        completedBookingsCount / requiredBookings
+      );
+      const couponsToGenerate =
+        totalCouponsEarned - userLoyalty.totalCouponsGenerated;
+
+      for (let i = 0; i < couponsToGenerate; i++) {
+        const newCoupon = await LoyaltyCoupon.createLoyaltyCoupon(
+          userId,
+          isPremiumMember
+        );
+        newCoupons.push({
+          code: newCoupon.couponCode,
+          title: newCoupon.title,
+          expiresAt: newCoupon.expiresAt,
+        });
+      }
+
+      userLoyalty.totalCouponsGenerated += couponsToGenerate;
+      await userLoyalty.save();
+    }
+
+    // Award points for all completed bookings
+    const config = await LoyaltyConfig.findOne({ isActive: true });
+    const pointsPerBooking = config?.pointRewards?.bookingCompletion || 10;
+    const totalPointsToAdd = bookingsToAdd * pointsPerBooking;
+
+    if (user) {
+      await user.addPoints(totalPointsToAdd);
+      userLoyalty.totalPointsEarned += totalPointsToAdd;
+      await userLoyalty.save();
+    }
+
+    return res.status(200).json(
+      new apiResponse(
+        200,
+        {
+          bookingsProcessed: bookingsToAdd,
+          totalBookingsCompleted: userLoyalty.totalBookingsCompleted,
+          bookingsTowardNextCoupon: userLoyalty.bookingsTowardNextCoupon,
+          couponsGenerated: newCoupons,
+          pointsAwarded: totalPointsToAdd,
+          message: `Successfully synced ${bookingsToAdd} completed bookings with loyalty system`,
+        },
+        "Loyalty progress synchronized successfully"
+      )
+    );
+  } catch (error) {
+    throw new apiError(
+      500,
+      `Failed to sync loyalty progress: ${error.message}`
+    );
+  }
+});
+
+// Debug endpoint to check booking status (temporary)
+const debugBookingStatus = asyncHandler(async (req, res) => {
+  const userId = req.user?._id;
+
+  if (!userId) {
+    throw new apiError(401, "User not authenticated");
+  }
+
+  try {
+    // Get all bookings for this user
+    const allBookings = await Booking.find({ user: userId })
+      .select("status userCompleted providerCompleted createdAt bookingDate")
+      .sort({ createdAt: -1 });
+
+    // Count different types
+    const counts = {
+      total: allBookings.length,
+      userCompleted: allBookings.filter((b) => b.userCompleted).length,
+      statusCompleted: allBookings.filter((b) => b.status === "completed")
+        .length,
+      bothCompleted: allBookings.filter(
+        (b) => b.userCompleted && b.status === "completed"
+      ).length,
+      providerCompleted: allBookings.filter((b) => b.providerCompleted).length,
+      cancelled: allBookings.filter((b) => b.status === "cancelled").length,
+      loyaltyEligible: allBookings
+        .filter(
+          (b) =>
+            (b.userCompleted && b.status === "completed") ||
+            (b.userCompleted && b.providerCompleted) ||
+            b.status === "completed" ||
+            (b.userCompleted &&
+              b.status === "in-progress" &&
+              b.providerCompleted)
+        )
+        .filter((b) => b.status !== "cancelled").length,
+    };
+
+    // Get loyalty record
+    const userLoyalty = await UserLoyalty.findOne({ user: userId });
+
+    return res.status(200).json(
+      new apiResponse(
+        200,
+        {
+          bookingCounts: counts,
+          loyaltyRecord: userLoyalty,
+          recentBookings: allBookings.slice(0, 5).map((b) => ({
+            id: b._id,
+            status: b.status,
+            userCompleted: b.userCompleted,
+            providerCompleted: b.providerCompleted,
+            createdAt: b.createdAt,
+            bookingDate: b.bookingDate,
+          })),
+        },
+        "Booking status debug info retrieved"
+      )
+    );
+  } catch (error) {
+    throw new apiError(500, `Failed to get debug info: ${error.message}`);
+  }
+});
+
 export {
   addBookingRating,
   cancelBooking,
   createBooking,
+  debugBookingStatus,
   getBookingById,
   getCancellationReasons,
   getProviderBookings,
   getUserBookings,
   markBookingCompleted,
+  syncLoyaltyProgress,
   updateBookingStatus,
 };
