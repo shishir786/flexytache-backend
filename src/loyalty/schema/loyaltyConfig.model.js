@@ -66,22 +66,6 @@ const loyaltyConfigSchema = new Schema(
       },
     },
 
-    // Point rewards for different actions (users only)
-    pointRewards: {
-      bookingCompletion: {
-        type: Number,
-        default: 10,
-      },
-      firstBooking: {
-        type: Number,
-        default: 50,
-      },
-      referral: {
-        type: Number,
-        default: 100,
-      },
-    },
-
     // Commission settings for different member types
     commissionRates: {
       premiumMembers: {
@@ -141,11 +125,6 @@ loyaltyConfigSchema.statics.initializeDefaultConfiguration = async function () {
           "Congratulations! You've earned a 10% discount for your loyalty!",
         maxActivePerUser: 5,
         autoGenerate: true,
-      },
-      pointRewards: {
-        bookingCompletion: 10,
-        firstBooking: 50,
-        referral: 100,
       },
       commissionRates: {
         premiumMembers: 13,

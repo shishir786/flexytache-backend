@@ -4,6 +4,7 @@ import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { PointsConfig } from "./schema/pointsConfig.model.js";
+import NotificationService from "../notifications/notification.service.js";
 
 // Get user's points balance
 const getPointsBalance = asyncHandler(async (req, res) => {
@@ -172,6 +173,21 @@ const purchasePoints = asyncHandler(async (req, res) => {
   }
 
   await user.addPoints(totalPointsToAdd);
+
+  // Notify admin
+  try {
+    await NotificationService.notifyAllAdmins({
+      type: "points_purchase",
+      title: "💰 Points Purchased",
+      message: `User ${user.fullname} purchased ${totalPointsToAdd} points for €${totalCost.toFixed(2)}.`,
+      relatedData: {
+        userId: user._id,
+      },
+    });
+  } catch (notificationError) {
+    console.error("Failed to send purchase notification to admin:", notificationError);
+    // Do not fail the main request if notification fails
+  }
 
   return res.status(200).json(
     new apiResponse(

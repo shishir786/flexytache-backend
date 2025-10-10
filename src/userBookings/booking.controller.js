@@ -12,7 +12,8 @@ import { Booking } from "./schema/booking.model.js";
 // Create a new booking
 const createBooking = asyncHandler(async (req, res) => {
   const { serviceId } = req.params; // Correctly get serviceId from URL
-  const { bookingDate, address, apartmentNumber, details } = req.body || {};
+  const { bookingDate, address, apartmentNumber, details, couponId } =
+    req.body || {};
 
   const userId = req.user?._id;
 
@@ -44,6 +45,46 @@ const createBooking = asyncHandler(async (req, res) => {
     );
   }
 
+  // Validate and apply coupon if provided
+  let appliedCoupon = null;
+  let finalPrice = service.pointsPrice;
+  let discountAmount = 0;
+
+  if (couponId) {
+    // Validate coupon exists and belongs to user (no activation required)
+    const coupon = await LoyaltyCoupon.findOne({
+      _id: couponId,
+      userId: userId,
+      isUsed: false,
+    });
+
+    if (!coupon) {
+      throw new apiError(404, "Coupon not found or already used");
+    }
+
+    // Check if coupon is expired
+    if (coupon.expiresAt < new Date()) {
+      throw new apiError(400, "Coupon has expired");
+    }
+
+    // Calculate discount
+    discountAmount = coupon.calculateDiscount(service.pointsPrice);
+    finalPrice = service.pointsPrice - discountAmount;
+    appliedCoupon = coupon;
+
+    console.log(
+      `💰 Coupon applied: ${discountAmount} points discount. Final price: ${finalPrice}`
+    );
+  }
+
+  // Check if user has enough points for final price (after discount)
+  if (!user.hasEnoughPoints(finalPrice)) {
+    throw new apiError(
+      400,
+      `Insufficient points. You need ${finalPrice} points but have ${user.points} points`
+    );
+  }
+
   // Get provider from service
   const providerId = service.createdBy;
 
@@ -72,7 +113,18 @@ const createBooking = asyncHandler(async (req, res) => {
     bookingDate: requestedDate,
     location: locationData,
     details: details?.trim() || "",
-    servicePointsPrice: service.pointsPrice, // Store points price at booking time
+    servicePointsPrice: service.pointsPrice, // Store original points price
+    appliedCoupon: appliedCoupon
+      ? {
+          couponId: appliedCoupon._id,
+          discountAmount: discountAmount,
+          finalPrice: finalPrice,
+        }
+      : {
+          couponId: null,
+          discountAmount: 0,
+          finalPrice: service.pointsPrice,
+        },
     // Default values - can be updated later
     status: "pending",
   });
@@ -93,20 +145,65 @@ const createBooking = asyncHandler(async (req, res) => {
     bookingDate: requestedDate,
     location: locationData,
     details: details?.trim() || "",
-    servicePointsPrice: service.pointsPrice, // Store points price at booking time
+    servicePointsPrice: service.pointsPrice, // Store original points price
+    appliedCoupon: appliedCoupon
+      ? {
+          couponId: appliedCoupon._id,
+          discountAmount: discountAmount,
+          finalPrice: finalPrice,
+        }
+      : {
+          couponId: null,
+          discountAmount: 0,
+          finalPrice: service.pointsPrice,
+        },
     status: "booking-request", // Provider needs to accept/reject
   });
+
+  // Mark coupon as used if applied
+  if (appliedCoupon) {
+    appliedCoupon.isUsed = true;
+    appliedCoupon.usedAt = new Date();
+    appliedCoupon.usedInBooking = booking._id;
+    await appliedCoupon.save();
+
+    console.log(
+      `✅ Coupon ${appliedCoupon._id} marked as used for booking ${booking._id}`
+    );
+  }
 
   const populatedBooking = await Booking.findById(booking._id)
     .populate("user", "fullName email")
     .populate("service", "title category description")
     .populate("provider", "fullName email")
-    .populate("providerBooking");
+    .populate("providerBooking")
+    .populate("appliedCoupon.couponId", "title discountValue");
+
+  // Add coupon information to response
+  const responseData = {
+    ...populatedBooking.toObject(),
+    couponApplied: appliedCoupon
+      ? {
+          id: appliedCoupon._id,
+          title: appliedCoupon.title,
+          discountValue: appliedCoupon.discountValue,
+          discountAmount: discountAmount,
+          originalPrice: service.pointsPrice,
+          finalPrice: finalPrice,
+        }
+      : null,
+  };
 
   return res
     .status(201)
     .json(
-      new apiResponse(201, populatedBooking, "Booking created successfully")
+      new apiResponse(
+        201,
+        responseData,
+        appliedCoupon
+          ? `Booking created successfully with ${appliedCoupon.discountValue}% discount applied`
+          : "Booking created successfully"
+      )
     );
 });
 
@@ -445,6 +542,9 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
   booking.userCompletedAt = new Date();
   await booking.save();
 
+  // Sync provider completion status from the main booking to the provider booking
+  providerBooking.providerCompleted = booking.providerCompleted;
+
   // Use the provider booking method to check and transfer points
   await providerBooking.markUserCompleted();
 
@@ -472,21 +572,40 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
         isPremiumMember
       );
 
+      // Create notification for new coupon earned
+      try {
+        // Get loyalty configuration to determine required bookings
+        const { LoyaltyConfig } = await import(
+          "../loyalty/schema/loyaltyConfig.model.js"
+        );
+        const loyaltyConfig = await LoyaltyConfig.findOne({ isActive: true });
+        const requiredBookings = isPremiumMember
+          ? loyaltyConfig?.bookingRequirements?.premiumMembers || 4
+          : loyaltyConfig?.bookingRequirements?.nonPremiumMembers || 5;
+
+        const NotificationService = await import(
+          "../notifications/notification.service.js"
+        );
+        await NotificationService.default.createCouponEarnedNotification(
+          userId,
+          newCoupon,
+          requiredBookings
+        );
+      } catch (error) {
+        console.error(
+          "Failed to create coupon earned notification from booking:",
+          error
+        );
+        // Don't fail the main operation if notification fails
+      }
+
       // Update coupon statistics
       userLoyalty.totalCouponsGenerated += 1;
       await userLoyalty.save();
     }
 
     // Award points for booking completion
-    const config = await LoyaltyConfig.findOne({ isActive: true });
-    const pointsEarned = config?.pointRewards?.bookingCompletion || 10;
-
-    // Add points to user
-    if (user) {
-      await user.addPoints(pointsEarned);
-      userLoyalty.totalPointsEarned += pointsEarned;
-      await userLoyalty.save();
-    }
+    // No loyalty point rewards - only coupon generation
 
     loyaltyUpdate = {
       totalBookingsCompleted: userLoyalty.totalBookingsCompleted,
@@ -634,16 +753,7 @@ const syncLoyaltyProgress = asyncHandler(async (req, res) => {
       await userLoyalty.save();
     }
 
-    // Award points for all completed bookings
-    const config = await LoyaltyConfig.findOne({ isActive: true });
-    const pointsPerBooking = config?.pointRewards?.bookingCompletion || 10;
-    const totalPointsToAdd = bookingsToAdd * pointsPerBooking;
-
-    if (user) {
-      await user.addPoints(totalPointsToAdd);
-      userLoyalty.totalPointsEarned += totalPointsToAdd;
-      await userLoyalty.save();
-    }
+    // No loyalty point rewards - only coupon generation
 
     return res.status(200).json(
       new apiResponse(
@@ -653,7 +763,7 @@ const syncLoyaltyProgress = asyncHandler(async (req, res) => {
           totalBookingsCompleted: userLoyalty.totalBookingsCompleted,
           bookingsTowardNextCoupon: userLoyalty.bookingsTowardNextCoupon,
           couponsGenerated: newCoupons,
-          pointsAwarded: totalPointsToAdd,
+          pointsAwarded: 0, // No loyalty points awarded
           message: `Successfully synced ${bookingsToAdd} completed bookings with loyalty system`,
         },
         "Loyalty progress synchronized successfully"

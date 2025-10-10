@@ -524,6 +524,9 @@ const markProviderCompleted = asyncHandler(async (req, res) => {
   booking.providerCompletedAt = new Date();
   await booking.save();
 
+  // Sync user completion status from the main booking to the provider booking
+  providerBooking.userCompleted = booking.userCompleted;
+
   // Use the provider booking method to check and transfer points
   await providerBooking.markProviderCompleted();
 

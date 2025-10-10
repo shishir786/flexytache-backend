@@ -4,7 +4,6 @@ import {
   getAdminNotifications,
   getProviderNotifications,
   getUserNotifications,
-  markAdminNotificationAsRead,
   markAllUserNotificationsAsRead,
   markProviderNotificationAsRead,
   markUserNotificationAsRead,
@@ -55,12 +54,5 @@ router.patch(
 
 // Get admin notifications
 router.get("/admin", verifyAdminJWT, getAdminNotifications);
-
-// Mark admin notification as read
-router.patch(
-  "/admin/:notificationId/read",
-  verifyAdminJWT,
-  markAdminNotificationAsRead
-);
 
 export default router;

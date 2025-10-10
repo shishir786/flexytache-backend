@@ -92,7 +92,6 @@ const getLoyaltyProgramInfo = asyncHandler(async (req, res) => {
           title: config.couponSettings.title,
           description: config.couponSettings.description,
         },
-        pointRewards: config.pointRewards,
         commissionRates: config.commissionRates,
       },
       "Loyalty program information retrieved successfully"
@@ -133,9 +132,16 @@ const updateBookingCompletion = asyncHandler(async (req, res) => {
 
       // Create notification for new coupon earned
       try {
+        // Get loyalty configuration to determine required bookings
+        const loyaltyConfig = await LoyaltyConfig.findOne({ isActive: true });
+        const requiredBookings = isPremiumMember
+          ? loyaltyConfig?.bookingRequirements?.premiumMembers || 4
+          : loyaltyConfig?.bookingRequirements?.nonPremiumMembers || 5;
+
         await NotificationService.createCouponEarnedNotification(
           userId,
-          newCoupon
+          newCoupon,
+          requiredBookings
         );
       } catch (error) {
         console.error("Failed to create coupon earned notification:", error);
@@ -147,16 +153,7 @@ const updateBookingCompletion = asyncHandler(async (req, res) => {
       await userLoyalty.save();
     }
 
-    // Award points for booking completion
-    const config = await LoyaltyConfig.findOne({ isActive: true });
-    const pointsEarned = config?.pointRewards?.bookingCompletion || 10;
-
-    // Add points to user
-    if (user) {
-      await user.addPoints(pointsEarned);
-      userLoyalty.totalPointsEarned += pointsEarned;
-      await userLoyalty.save();
-    }
+    // No point rewards - loyalty system only creates coupons
 
     return res.status(200).json(
       new apiResponse(
@@ -171,7 +168,6 @@ const updateBookingCompletion = asyncHandler(async (req, res) => {
             couponGenerated: updateResult.couponGenerated,
             counterReset: updateResult.couponGenerated,
           },
-          pointsEarned,
           newCoupon: newCoupon
             ? {
                 code: newCoupon.couponCode,
@@ -184,8 +180,8 @@ const updateBookingCompletion = asyncHandler(async (req, res) => {
             : null,
         },
         updateResult.couponGenerated
-          ? `Congratulations! You've earned a discount coupon and ${pointsEarned} points! Your booking counter has reset.`
-          : `Booking completed! You earned ${pointsEarned} points. ${updateResult.requiredBookings - updateResult.bookingsTowardNext} more bookings until your next coupon.`
+          ? `Congratulations! You've earned a discount coupon! Your booking counter has reset.`
+          : `Booking completed! ${updateResult.requiredBookings - updateResult.bookingsTowardNext} more bookings until your next coupon.`
       )
     );
   } catch (error) {
@@ -420,7 +416,7 @@ const getCouponHistory = asyncHandler(async (req, res) => {
   let query = { userId };
 
   if (status === "active") {
-    query.isActive = true;
+    // Return all available coupons (not used and not expired)
     query.isUsed = false;
     query.expiresAt = { $gt: new Date() };
   } else if (status === "activated") {
@@ -429,7 +425,6 @@ const getCouponHistory = asyncHandler(async (req, res) => {
   } else if (status === "used") {
     query.isUsed = true;
   } else if (status === "expired") {
-    query.isActive = true;
     query.isUsed = false;
     query.expiresAt = { $lte: new Date() };
   }

@@ -45,7 +45,10 @@ const createReview = asyncHandler(async (req, res) => {
   }
 
   // Check if booking is completed
-  if (booking.status !== "completed") {
+  if (
+    booking.status !== "completed" &&
+    !(booking.userCompleted && booking.providerCompleted)
+  ) {
     throw new apiError(400, "You can only review completed services");
   }
 
@@ -53,13 +56,13 @@ const createReview = asyncHandler(async (req, res) => {
   const serviceId = booking.service._id;
   const providerId = booking.provider;
 
-  // Check if user already reviewed this service
+  // Check if user already reviewed this specific booking
   const existingReview = await Review.findOne({
     userId,
-    serviceId,
+    bookingId,
   });
   if (existingReview) {
-    throw new apiError(400, "You have already reviewed this service");
+    throw new apiError(400, "You have already reviewed this booking");
   }
 
   // Create review

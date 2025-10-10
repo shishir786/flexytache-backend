@@ -32,7 +32,7 @@ const getUserNotifications = async (req, res) => {
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .populate("relatedData.couponId", "title discountValue expiresAt")
-      .populate("relatedData.bookingId", "serviceTitle scheduledDate");
+      .populate("relatedData.bookingId", "bookingDate status");
 
     const totalNotifications = await UserNotification.countDocuments(filter);
     const unreadCount = await UserNotification.countDocuments({
@@ -177,7 +177,7 @@ const getProviderNotifications = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
-      .populate("relatedData.bookingId", "serviceTitle scheduledDate status")
+      .populate("relatedData.bookingId", "bookingDate status")
       .populate("relatedData.userId", "fullname email")
       .populate("relatedData.serviceId", "title")
       .populate("relatedData.reviewId", "rating comment");
@@ -250,36 +250,20 @@ const markProviderNotificationAsRead = async (req, res) => {
 // Get admin notifications
 const getAdminNotifications = async (req, res) => {
   try {
-    const adminId = req.user._id;
-    const { page = 1, limit = 20, isRead, priority } = req.query;
+    const adminId = req.admin._id;
+    const { page = 1, limit = 20 } = req.query;
 
     const filter = { adminId };
-    if (isRead !== undefined) {
-      filter.isRead = isRead === "true";
-    }
-    if (priority) {
-      filter.priority = priority;
-    }
 
     const notifications = await AdminNotification.find(filter)
-      .sort({ priority: -1, createdAt: -1 }) // Sort by priority then date
+      .sort({ createdAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit)
       .populate("relatedData.userId", "fullname email role")
       .populate("relatedData.providerId", "fullname email")
-      .populate("relatedData.bookingId", "serviceTitle scheduledDate");
+      .populate("relatedData.bookingId", "bookingDate status");
 
     const totalNotifications = await AdminNotification.countDocuments(filter);
-    const unreadCount = await AdminNotification.countDocuments({
-      adminId,
-      isRead: false,
-    });
-
-    // Get counts by priority for dashboard stats
-    const priorityStats = await AdminNotification.aggregate([
-      { $match: { adminId: adminId, isRead: false } },
-      { $group: { _id: "$priority", count: { $sum: 1 } } },
-    ]);
 
     res.status(200).json({
       success: true,
@@ -289,9 +273,7 @@ const getAdminNotifications = async (req, res) => {
           currentPage: parseInt(page),
           totalPages: Math.ceil(totalNotifications / limit),
           totalNotifications,
-          unreadCount,
         },
-        priorityStats,
       },
     });
   } catch (error) {
@@ -299,39 +281,6 @@ const getAdminNotifications = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch notifications",
-    });
-  }
-};
-
-// Mark admin notification as read
-const markAdminNotificationAsRead = async (req, res) => {
-  try {
-    const { notificationId } = req.params;
-    const adminId = req.user._id;
-
-    const notification = await AdminNotification.findOne({
-      _id: notificationId,
-      adminId,
-    });
-
-    if (!notification) {
-      return res.status(404).json({
-        success: false,
-        message: "Notification not found",
-      });
-    }
-
-    await notification.markAsRead();
-
-    res.status(200).json({
-      success: true,
-      message: "Notification marked as read",
-    });
-  } catch (error) {
-    console.error("Error marking notification as read:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to mark notification as read",
     });
   }
 };
@@ -344,7 +293,6 @@ export {
   getProviderNotifications,
   // User notification endpoints
   getUserNotifications,
-  markAdminNotificationAsRead,
   markAllUserNotificationsAsRead,
   markProviderNotificationAsRead,
   markUserNotificationAsRead,

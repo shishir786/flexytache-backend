@@ -105,21 +105,22 @@ userNotificationSchema.statics.createCouponExpiryReminder = function (
 // Static method to create coupon earned notification
 userNotificationSchema.statics.createCouponEarnedNotification = function (
   userId,
-  coupon
+  coupon,
+  requiredBookings = 5
 ) {
   return this.create({
     userId,
     type: "coupon_earned",
-    title: "🎉 New Coupon Earned!",
-    message: `Congratulations! You've earned a ${coupon.discountValue}% discount coupon. Valid until ${new Date(coupon.expiresAt).toLocaleDateString()}.`,
+    title: coupon.title, // Use the actual coupon title
+    message: coupon.description, // Use the actual coupon description
     priority: "high",
     relatedData: {
       couponId: coupon._id,
     },
     actionButton: {
-      text: "Activate Coupon",
-      action: "activate_coupon",
-      url: `/loyalty/coupons/${coupon._id}/activate`,
+      text: "View Coupon",
+      action: "view_coupon",
+      url: `/loyalty/coupons/${coupon._id}`,
     },
   });
 };

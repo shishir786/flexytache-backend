@@ -23,6 +23,7 @@ const adminNotificationSchema = new mongoose.Schema(
         "content_moderation",
         "backup_status",
         "maintenance_required",
+        "points_purchase",
       ],
     },
     title: {
@@ -34,16 +35,6 @@ const adminNotificationSchema = new mongoose.Schema(
       type: String,
       required: true,
       maxlength: 500,
-    },
-    isRead: {
-      type: Boolean,
-      default: false,
-      index: true,
-    },
-    priority: {
-      type: String,
-      enum: ["low", "medium", "high", "urgent"],
-      default: "medium",
     },
     // Related data for different notification types
     relatedData: {
@@ -67,12 +58,6 @@ const adminNotificationSchema = new mongoose.Schema(
       errorCode: String,
       systemModule: String,
     },
-    // Action button data (optional)
-    actionButton: {
-      text: String,
-      action: String, // "view_user", "verify_provider", "resolve_dispute", etc.
-      url: String,
-    },
     expiresAt: {
       type: Date,
       // Admin notifications can stay longer (60 days)
@@ -86,9 +71,7 @@ const adminNotificationSchema = new mongoose.Schema(
 );
 
 // Indexes for better performance
-adminNotificationSchema.index({ adminId: 1, isRead: 1 });
 adminNotificationSchema.index({ adminId: 1, createdAt: -1 });
-adminNotificationSchema.index({ priority: 1, isRead: 1 });
 adminNotificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 // Static method to create new user registration notification
@@ -101,14 +84,8 @@ adminNotificationSchema.statics.createNewUserNotification = function (
     type: "new_user_registration",
     title: "👤 New User Registration",
     message: `New user ${user.fullname} (${user.email}) has registered on the platform.`,
-    priority: "low",
     relatedData: {
       userId: user._id,
-    },
-    actionButton: {
-      text: "View User",
-      action: "view_user",
-      url: `/admin/users/${user._id}`,
     },
   });
 };
@@ -123,14 +100,8 @@ adminNotificationSchema.statics.createProviderVerificationRequest = function (
     type: "provider_verification_request",
     title: "🔍 Provider Verification Required",
     message: `Provider ${provider.fullname} has submitted documents for verification.`,
-    priority: "high",
     relatedData: {
       providerId: provider._id,
-    },
-    actionButton: {
-      text: "Review Documents",
-      action: "verify_provider",
-      url: `/admin/providers/${provider._id}/verify`,
     },
   });
 };
@@ -146,23 +117,11 @@ adminNotificationSchema.statics.createSystemErrorNotification = function (
     type: "system_error",
     title: "🚨 System Error Detected",
     message: `Error in ${module}: ${error.message || error}`,
-    priority: "urgent",
     relatedData: {
       errorCode: error.code || "UNKNOWN",
       systemModule: module,
     },
-    actionButton: {
-      text: "View Logs",
-      action: "view_logs",
-      url: `/admin/logs?module=${module}`,
-    },
   });
-};
-
-// Instance method to mark as read
-adminNotificationSchema.methods.markAsRead = function () {
-  this.isRead = true;
-  return this.save();
 };
 
 const AdminNotification = mongoose.model(

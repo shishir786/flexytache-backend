@@ -99,3 +99,52 @@
 ✅ **Frontend-friendly**: Easy to integrate with maps
 ✅ **Minimal**: No complex pricing/time calculations upfront
 ✅ **Extensible**: Additional fields can be added later
+
+```
+
+// Simplified coupon dropdown
+const getAvailableCoupons = async () => {
+  const response = await fetch('/api/v1/loyalty/coupons/history?status=active', {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  const data = await response.json();
+
+  return data.data.coupons; // All available coupons ready to use!
+};
+
+// No activation step needed - direct booking
+const createBookingWithCoupon = async (bookingData, couponId) => {
+  const response = await fetch(`/api/v1/bookings/service/${serviceId}`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      ...bookingData,
+      couponId: couponId  // Direct usage!
+    })
+  });
+
+  return response.json();
+};
+```
+
+Simplified Coupon System - No Activation Required!
+🎯 New User-Friendly Flow:
+User earns coupon → Available immediately for 7 days
+User books service → Can select any available coupon directly
+Coupon applied → Discount calculated and coupon marked as used
+📱 Frontend Integration (Simplified)
+Get Available Coupons for Dropdown:
+Response: Returns all available coupons (not used, not expired)
+
+Create Booking with Coupon (Direct Usage):
+Request Body:
+
+🔧 Updated Business Logic:
+Coupon Validation (Simplified):
+✅ Coupon exists and belongs to user
+✅ Coupon is not used (isUsed: false)
+✅ Coupon is not expired (expiresAt > now)
+❌ <del>Coupon is activated</del> (Removed!)

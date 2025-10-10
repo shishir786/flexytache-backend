@@ -83,6 +83,22 @@ const bookingSchema = new Schema(
       type: Number,
       required: true, // Store the points price at time of booking
     },
+    // Coupon and discount information
+    appliedCoupon: {
+      couponId: {
+        type: Schema.Types.ObjectId,
+        ref: "LoyaltyCoupon",
+        default: null,
+      },
+      discountAmount: {
+        type: Number,
+        default: 0,
+      },
+      finalPrice: {
+        type: Number,
+        default: null, // Will be set to servicePointsPrice - discountAmount
+      },
+    },
     // Optional fields that can be added later
     timeSlot: {
       startTime: String,

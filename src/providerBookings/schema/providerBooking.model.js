@@ -184,6 +184,22 @@ const providerBookingSchema = new Schema(
       type: Number,
       required: true, // Store the points price at time of booking
     },
+    // Coupon and discount information
+    appliedCoupon: {
+      couponId: {
+        type: Schema.Types.ObjectId,
+        ref: "LoyaltyCoupon",
+        default: null,
+      },
+      discountAmount: {
+        type: Number,
+        default: 0,
+      },
+      finalPrice: {
+        type: Number,
+        default: null, // Will be set to servicePointsPrice - discountAmount
+      },
+    },
     // Commission and earnings tracking
     commissionRate: {
       type: Number,
@@ -322,6 +338,16 @@ providerBookingSchema.methods.checkAndTransferPoints = async function () {
   // Only transfer points if both parties have completed and points haven't been transferred yet
   if (this.userCompleted && this.providerCompleted && !this.pointsTransferred) {
     await this.transferPoints();
+    // Update the status of both the provider booking and the main booking
+    this.status = "completed";
+    const { Booking } = await import(
+      "../../userBookings/schema/booking.model.js"
+    );
+    await Booking.findByIdAndUpdate(this.bookingId, {
+      status: "completed",
+      pointsTransferred: true,
+      pointsTransferredAt: this.pointsTransferredAt, // use the same timestamp
+    });
   }
   return this.save();
 };
@@ -339,13 +365,17 @@ providerBookingSchema.methods.transferPoints = async function () {
       throw new Error("User or Provider not found");
     }
 
-    // Check if user has enough points
-    if (!user.hasEnoughPoints(this.servicePointsPrice)) {
+    // Check if user has enough points (use final price after discount)
+    const userPaymentAmount =
+      this.appliedCoupon?.finalPrice || this.servicePointsPrice;
+    if (!user.hasEnoughPoints(userPaymentAmount)) {
       throw new Error("User has insufficient points");
     }
 
     // Calculate commission based on provider membership status
-    const totalAmount = this.servicePointsPrice;
+    // Commission is always calculated on the ORIGINAL service price, not the discounted price
+    const totalAmount = this.servicePointsPrice; // Use original price for commission calculation
+    const userActualPayment = userPaymentAmount; // What user actually pays (after discount)
     let commissionRate;
     let providerAmount;
     let platformCommission;
@@ -362,9 +392,9 @@ providerBookingSchema.methods.transferPoints = async function () {
       platformCommission = totalAmount * 0.15; // 15% to platform (keep decimals)
     }
 
-    // Transfer points: deduct full amount from user, add reduced amount to provider
-    await user.deductPoints(totalAmount);
-    await provider.addPoints(providerAmount);
+    // Transfer points: deduct actual payment from user, add calculated amount to provider
+    await user.deductPoints(userActualPayment); // User pays discounted amount
+    await provider.addPoints(providerAmount); // Provider gets amount based on original price
 
     // Mark as transferred and store commission details
     this.pointsTransferred = true;
@@ -374,10 +404,12 @@ providerBookingSchema.methods.transferPoints = async function () {
     this.providerEarnings = providerAmount;
 
     console.log(`Points transfer completed:
-      - Total booking amount: ${totalAmount} points
+      - Original booking amount: ${totalAmount} points
+      - User actual payment: ${userActualPayment} points
+      - Discount applied: ${totalAmount - userActualPayment} points
       - Provider membership: ${provider.isPremiumMember ? "Premium" : "Standard"}
       - Commission rate: ${commissionRate * 100}%
-      - Platform commission: ${platformCommission} points
+      - Platform commission: ${platformCommission} points (on original price)
       - Provider earnings: ${providerAmount} points`);
 
     return this.save();

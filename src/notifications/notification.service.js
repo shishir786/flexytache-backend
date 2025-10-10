@@ -25,11 +25,16 @@ class NotificationService {
     }
   }
 
-  static async createCouponEarnedNotification(userId, coupon) {
+  static async createCouponEarnedNotification(
+    userId,
+    coupon,
+    requiredBookings = 5
+  ) {
     try {
       return await UserNotification.createCouponEarnedNotification(
         userId,
-        coupon
+        coupon,
+        requiredBookings
       );
     } catch (error) {
       console.error("Error creating coupon earned notification:", error);
@@ -156,8 +161,8 @@ class NotificationService {
   // Notify all admins
   static async notifyAllAdmins(notificationData) {
     try {
-      const { User } = await import("../users/schema/user.model.js");
-      const admins = await User.find({ role: "admin" }).select("_id");
+      const { Admin } = await import("../admin/schema/admin.model.js");
+      const admins = await Admin.find({ isActive: true }).select("_id");
 
       const notifications = admins.map((admin) => ({
         ...notificationData,
