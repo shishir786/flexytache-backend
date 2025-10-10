@@ -613,7 +613,6 @@ const markBookingCompleted = asyncHandler(async (req, res) => {
       requiredBookings: updateResult.requiredBookings,
       progressPercentage: updateResult.progressPercentage,
       couponGenerated: updateResult.couponGenerated,
-      pointsEarned,
       newCoupon: newCoupon
         ? {
             code: newCoupon.couponCode,
