@@ -1,3 +1,4 @@
+import { Admin } from "../admin/schema/admin.model.js";
 import AdminNotification from "./schema/adminNotification.model.js";
 import ProviderNotification from "./schema/providerNotification.model.js";
 import UserNotification from "./schema/userNotification.model.js";
@@ -133,7 +134,27 @@ class NotificationService {
 
   static async createAdminNotification(data) {
     try {
-      return await AdminNotification.create(data);
+      // Get all active admins
+      const admins = await Admin.find({ isActive: true }, "_id");
+
+      if (admins.length === 0) {
+        console.warn("No active admins found to send notification");
+        return [];
+      }
+
+      // Create notification for each admin
+      const notifications = [];
+      for (const admin of admins) {
+        const notificationData = {
+          ...data,
+          adminId: admin._id,
+        };
+
+        const notification = await AdminNotification.create(notificationData);
+        notifications.push(notification);
+      }
+
+      return notifications;
     } catch (error) {
       console.error("Error creating admin notification:", error);
       throw error;

@@ -24,6 +24,9 @@ const adminNotificationSchema = new mongoose.Schema(
         "backup_status",
         "maintenance_required",
         "points_purchase",
+        "withdrawal_request",
+        "withdrawal_approved",
+        "withdrawal_rejected",
       ],
     },
     title: {

@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { Admin } from "./admin/schema/admin.model.js";
+import { AdminSettings } from "./admin/schema/adminSettings.model.js";
 import app from "./app.js";
 import { LoyaltyConfig } from "./loyalty/schema/loyaltyConfig.model.js";
 import { PointsConfig } from "./points/schema/pointsConfig.model.js";
@@ -20,6 +22,17 @@ connectDB()
     // Initialize default subscription configurations if they don't exist
     await SubscriptionConfig.initializeDefaultPricing();
     console.log("✅ Subscription configurations initialized");
+
+    // Initialize admin settings if any admin exists (to avoid creating admin unnecessarily)
+    const anyAdmin = await Admin.findOne();
+    if (anyAdmin) {
+      await AdminSettings.initializeDefaults(anyAdmin._id);
+      console.log("✅ Admin settings initialized");
+    } else {
+      console.log(
+        "ℹ️  No admin found. Admin settings will be initialized when first admin is created."
+      );
+    }
 
     // Start the subscription scheduler
     startSubscriptionScheduler();

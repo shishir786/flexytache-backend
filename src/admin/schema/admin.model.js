@@ -95,6 +95,8 @@ adminSchema.methods.setPermissionsByLevel = function () {
         "view_analytics",
         "create_admin",
         "delete_admin",
+        "manage_payments",
+        "view_payments",
       ];
       this.managedSections = [
         "users",
@@ -124,6 +126,8 @@ adminSchema.methods.setPermissionsByLevel = function () {
         "manage_settings",
         "view_admins",
         "view_analytics",
+        "manage_payments",
+        "view_payments",
       ];
       this.managedSections = [
         "users",

@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import connectDB from "../utility/db-connect.js";
 import { Admin } from "./schema/admin.model.js";
+import { AdminSettings } from "./schema/adminSettings.model.js";
 
 // Load environment variables
 dotenv.config();
@@ -50,9 +51,14 @@ export const seedSuperAdmin = async () => {
     console.log(`🔑 Password: ${superAdminData.password}`);
     console.log("⚠️  Please change the password after first login!");
 
+    // Initialize default admin settings
+    console.log("🔧 Initializing default admin settings...");
+    await AdminSettings.initializeDefaults(superAdmin._id);
+    console.log("✅ Default admin settings initialized!");
+
     return {
       success: true,
-      message: "Super admin created successfully",
+      message: "Super admin and settings created successfully",
       admin: {
         id: superAdmin._id,
         fullname: superAdmin.fullname,
