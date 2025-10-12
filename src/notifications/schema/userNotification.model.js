@@ -59,7 +59,7 @@ const userNotificationSchema = new mongoose.Schema(
       },
       serviceId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Service",
+        ref: "ProviderService",
       },
       newPrice: {
         type: Number,

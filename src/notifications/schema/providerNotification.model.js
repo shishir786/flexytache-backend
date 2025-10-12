@@ -58,7 +58,7 @@ const providerNotificationSchema = new mongoose.Schema(
       },
       serviceId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Service",
+        ref: "ProviderService",
       },
       reviewId: {
         type: mongoose.Schema.Types.ObjectId,

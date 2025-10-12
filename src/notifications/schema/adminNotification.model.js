@@ -52,7 +52,7 @@ const adminNotificationSchema = new mongoose.Schema(
       },
       serviceId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "Service",
+        ref: "ProviderService",
       },
       // Can add more related data as needed
       errorCode: String,

@@ -607,7 +607,7 @@ const getProviderEarnings = asyncHandler(async (req, res) => {
       ...dateFilter,
     })
       .populate("user", "fullName")
-      .populate("service", "title")
+      .populate("service", "name")
       .sort({ pointsTransferredAt: -1 })
       .limit(10)
       .select(
@@ -736,7 +736,7 @@ const sendRevisedOffer = asyncHandler(async (req, res) => {
     provider: providerId,
   })
     .populate("user", "fullname email")
-    .populate("service", "title");
+    .populate("service", "name");
 
   if (!providerBooking) {
     throw new apiError(404, "Booking not found or you don't have access to it");
@@ -769,7 +769,7 @@ const sendRevisedOffer = asyncHandler(async (req, res) => {
 
     const notificationData = {
       title: "📝 Revised Offer Received",
-      message: `${req.user.fullname} has sent a revised offer for "${providerBooking.service.title}". ${availableOnClientTime ? `New price: ${newPrice} points.` : `New date proposed: ${new Date(newDate).toLocaleDateString()} and price: ${newPrice} points.`}`,
+      message: `${req.user.fullname} has sent a revised offer for "${providerBooking.service.name}". ${availableOnClientTime ? `New price: ${newPrice} points.` : `New date proposed: ${new Date(newDate).toLocaleDateString()} and price: ${newPrice} points.`}`,
       relatedData: {
         bookingId: providerBooking.bookingId,
         providerId: providerId,
@@ -813,7 +813,7 @@ const getUserRevisedOffers = asyncHandler(async (req, res) => {
     "revisedOffer.isActive": true,
   })
     .populate("provider", "fullname avatar")
-    .populate("service", "title pointsPrice");
+    .populate("service", "name pointsPrice");
 
   if (!providerBooking) {
     throw new apiError(404, "Revised offer not found for this booking");
@@ -854,7 +854,7 @@ const respondToRevisedOffer = asyncHandler(async (req, res) => {
     "revisedOffer.userResponse": "pending",
   })
     .populate("provider", "fullname")
-    .populate("service", "title");
+    .populate("service", "name");
 
   if (!providerBooking) {
     throw new apiError(404, "Revised offer not found or already responded to");
@@ -915,7 +915,7 @@ const respondToRevisedOffer = asyncHandler(async (req, res) => {
         response === "accepted"
           ? "✅ Revised Offer Accepted"
           : "❌ Revised Offer Rejected",
-      message: `${req.user.fullname} has ${response} your revised offer for "${providerBooking.service.title}".`,
+      message: `${req.user.fullname} has ${response} your revised offer for "${providerBooking.service.name}".`,
       relatedData: {
         bookingId: bookingId,
         userId: userId,

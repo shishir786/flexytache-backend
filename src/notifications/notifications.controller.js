@@ -179,7 +179,7 @@ const getProviderNotifications = async (req, res) => {
       .skip((page - 1) * limit)
       .populate("relatedData.bookingId", "bookingDate status")
       .populate("relatedData.userId", "fullname email")
-      .populate("relatedData.serviceId", "title")
+      .populate("relatedData.serviceId", "name pointsPrice")
       .populate("relatedData.reviewId", "rating comment");
 
     const totalNotifications =
