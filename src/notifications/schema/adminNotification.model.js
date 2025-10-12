@@ -27,6 +27,7 @@ const adminNotificationSchema = new mongoose.Schema(
         "withdrawal_request",
         "withdrawal_approved",
         "withdrawal_rejected",
+        "report_submitted",
       ],
     },
     title: {
@@ -56,6 +57,10 @@ const adminNotificationSchema = new mongoose.Schema(
       serviceId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "ProviderService",
+      },
+      reportId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Report",
       },
       // Can add more related data as needed
       errorCode: String,
@@ -123,6 +128,25 @@ adminNotificationSchema.statics.createSystemErrorNotification = function (
     relatedData: {
       errorCode: error.code || "UNKNOWN",
       systemModule: module,
+    },
+  });
+};
+
+adminNotificationSchema.statics.createReportNotification = function (
+  adminId,
+  report,
+  reporter,
+  provider
+) {
+  return this.create({
+    adminId,
+    type: "report_submitted",
+    title: "New Report Submitted",
+    message: `New report submitted by ${reporter.name} against ${provider.name}`,
+    relatedData: {
+      reportId: report._id,
+      userId: reporter._id,
+      providerId: provider._id,
     },
   });
 };

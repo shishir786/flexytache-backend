@@ -521,6 +521,86 @@ Security Notice:
       throw new Error("Failed to send service OTP email");
     }
   }
+
+  async sendReportResolutionEmail(to, subject, resolutionDetails) {
+    const mailOptions = {
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+      to,
+      subject,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <title>Report Resolution</title>
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              line-height: 1.6;
+              color: #333;
+              background-color: #f4f4f4;
+              margin: 0;
+              padding: 0;
+            }
+            .container {
+              max-width: 600px;
+              margin: 20px auto;
+              background: white;
+              border-radius: 10px;
+              box-shadow: 0 0 20px rgba(0,0,0,0.1);
+              overflow: hidden;
+            }
+            .header {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              padding: 30px;
+              text-align: center;
+            }
+            .header h1 {
+              margin: 0;
+              font-size: 28px;
+              font-weight: 300;
+            }
+            .content {
+              padding: 40px 30px;
+            }
+            .footer {
+              background: #f8f9fa;
+              padding: 20px 30px;
+              text-align: center;
+              color: #6c757d;
+              font-size: 14px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <h1>Report Resolution</h1>
+            </div>
+            <div class="content">
+              ${resolutionDetails}
+            </div>
+            <div class="footer">
+              <p>This is an automated email from Dalila Rehan</p>
+              <p>© ${new Date().getFullYear()} Dalila Rehan. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `,
+    };
+
+    try {
+      const info = await this.transporter.sendMail(mailOptions);
+      console.log("Resolution email sent successfully:", info.messageId);
+      return { success: true, messageId: info.messageId };
+    } catch (error) {
+      console.error("Failed to send resolution email:", error);
+      throw new Error("Failed to send resolution email");
+    }
+  }
 }
 
 export default new EmailService();

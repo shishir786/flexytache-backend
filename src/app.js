@@ -25,6 +25,7 @@ import legalDocsRouter from "./legalDocs/legalDocs.routes.js";
 import loyaltyRouter from "./loyalty/loyalty.routes.js";
 import noteRouter from "./notes/note.routes.js";
 import notificationRouter from "./notifications/notifications.routes.js";
+import reportRouter from "./reports/report.routes.js";
 import payoutRouter from "./payouts/payout.routes.js";
 import pointsRouter from "./points/points.routes.js";
 import providerBookingRouter from "./providerBookings/providerBooking.routes.js";
@@ -56,5 +57,6 @@ app.use(`${prefix}/payouts`, payoutRouter);
 app.use(`${prefix}/points`, pointsRouter);
 app.use(`${prefix}/loyalty`, loyaltyRouter);
 app.use(`${prefix}/notifications`, notificationRouter);
+app.use(`${prefix}/reports`, reportRouter);
 
 export default app;

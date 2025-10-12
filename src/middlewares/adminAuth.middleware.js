@@ -5,22 +5,10 @@ import asyncHandler from "../utility/async-handler.js";
 
 export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
   try {
-    console.log("🔐 Admin Auth Debug:", {
-      url: req.url,
-      method: req.method,
-      cookies: Object.keys(req.cookies || {}),
-      hasAuthHeader: !!req.header("Authorization"),
-      authHeader: req.header("Authorization")?.substring(0, 20) + "...",
-    });
 
     const token =
       req.cookies?.accessToken ||
       req.header("Authorization")?.replace("Bearer ", "");
-
-    console.log("🔐 Token check:", {
-      hasToken: !!token,
-      tokenSource: req.cookies?.accessToken ? "cookie" : "header",
-    });
 
     if (!token) {
       throw new apiError(401, "Unauthorized access - No token provided");
@@ -46,11 +34,6 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       throw new apiError(401, "Invalid Access Token - Admin not found");
     }
 
-    console.log("✅ Admin authenticated:", {
-      adminId: admin._id,
-      adminEmail: admin.email,
-      adminRole: admin.role,
-    });
 
     req.admin = admin;
     next();
