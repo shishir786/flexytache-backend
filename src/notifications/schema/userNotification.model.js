@@ -17,6 +17,7 @@ const userNotificationSchema = new mongoose.Schema(
         "coupon_earned",
         "booking_confirmed",
         "booking_completed",
+        "booking_revised_offer",
         "review_request",
         "system_update",
         "promotional",
@@ -52,6 +53,20 @@ const userNotificationSchema = new mongoose.Schema(
         type: mongoose.Schema.Types.ObjectId,
         ref: "Booking",
       },
+      providerId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+      serviceId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Service",
+      },
+      newPrice: {
+        type: Number,
+      },
+      newDate: {
+        type: Date,
+      },
       // Can add more related data as needed
     },
     // Action button data (optional)
@@ -62,8 +77,8 @@ const userNotificationSchema = new mongoose.Schema(
     },
     expiresAt: {
       type: Date,
-      // Notifications can auto-delete after 30 days
-      default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      // Notifications can auto-delete after 60 days
+      default: () => new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
     },
   },
   {

@@ -118,8 +118,8 @@ reviewSchema.index({ userId: 1, createdAt: -1 }); // Get user's reviews
 reviewSchema.index({ serviceId: 1, overallRating: 1 }); // Filter by service and overall rating
 reviewSchema.index({ bookingId: 1 }, { unique: true, sparse: true }); // One review per booking
 
-// Prevent duplicate reviews: One review per user per service
-reviewSchema.index({ userId: 1, serviceId: 1 }, { unique: true });
+// Removed: Prevent duplicate reviews per user per service
+// Users should be able to review the same service multiple times across different bookings
 
 // Pre-save middleware to calculate overall rating
 reviewSchema.pre("save", function (next) {
@@ -366,3 +366,23 @@ reviewSchema.statics.getProviderStats = async function (providerId) {
 };
 
 export const Review = mongoose.model("Review", reviewSchema);
+
+// Auto-migration: Remove problematic userId_serviceId unique index on startup
+// This allows users to review the same service multiple times across different bookings
+(async () => {
+  try {
+    await Review.collection.dropIndex("userId_1_serviceId_1");
+    console.log(
+      "✅ Removed problematic userId_serviceId unique index from reviews collection"
+    );
+  } catch (error) {
+    if (error.message.includes("index not found")) {
+      // Index already removed - this is expected after first run
+      console.log(
+        "ℹ️ Reviews collection: userId_serviceId index already removed"
+      );
+    } else {
+      console.log("⚠️ Could not remove userId_serviceId index:", error.message);
+    }
+  }
+})();

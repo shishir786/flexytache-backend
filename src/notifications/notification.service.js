@@ -7,9 +7,19 @@ class NotificationService {
   // USER NOTIFICATIONS
   // ============================================
 
-  static async createUserNotification(data) {
+  static async createUserNotification(userId, type, data) {
     try {
-      return await UserNotification.create(data);
+      const notificationData = {
+        userId,
+        type,
+        title: data.title,
+        message: data.message,
+        priority: data.priority || "medium",
+        relatedData: data.relatedData || {},
+        actionButton: data.actionButton || null,
+      };
+
+      return await UserNotification.create(notificationData);
     } catch (error) {
       console.error("Error creating user notification:", error);
       throw error;
@@ -72,9 +82,19 @@ class NotificationService {
   // PROVIDER NOTIFICATIONS
   // ============================================
 
-  static async createProviderNotification(data) {
+  static async createProviderNotification(providerId, type, data) {
     try {
-      return await ProviderNotification.create(data);
+      const notificationData = {
+        providerId,
+        type,
+        title: data.title,
+        message: data.message,
+        priority: data.priority || "medium",
+        relatedData: data.relatedData || {},
+        actionButton: data.actionButton || null,
+      };
+
+      return await ProviderNotification.create(notificationData);
     } catch (error) {
       console.error("Error creating provider notification:", error);
       throw error;

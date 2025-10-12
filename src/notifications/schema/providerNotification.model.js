@@ -16,6 +16,8 @@ const providerNotificationSchema = new mongoose.Schema(
         "booking_confirmed",
         "booking_cancelled",
         "booking_completed",
+        "booking_offer_accepted",
+        "booking_offer_rejected",
         "payment_received",
         "review_received",
         "profile_verification",
@@ -62,6 +64,10 @@ const providerNotificationSchema = new mongoose.Schema(
         type: mongoose.Schema.Types.ObjectId,
         ref: "Review",
       },
+      response: {
+        type: String,
+        enum: ["accepted", "rejected"],
+      },
       // Can add more related data as needed
     },
     // Action button data (optional)
@@ -72,8 +78,8 @@ const providerNotificationSchema = new mongoose.Schema(
     },
     expiresAt: {
       type: Date,
-      // Notifications can auto-delete after 30 days
-      default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      // Notifications can auto-delete after 60 days
+      default: () => new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
     },
   },
   {

@@ -213,6 +213,43 @@ const providerBookingSchema = new Schema(
       type: Number,
       default: null, // Points actually received by provider after commission
     },
+
+    // Revised offer system - provider can revise booking terms before accepting
+    revisedOffer: {
+      isActive: {
+        type: Boolean,
+        default: false, // True when provider has sent a revised offer pending user response
+      },
+      availableOnClientTime: {
+        type: Boolean,
+        default: true, // Can provider provide service on client's requested time?
+      },
+      quoteDetails: {
+        type: String,
+        trim: true,
+        maxlength: 500, // Reason for price/time changes
+      },
+      newPrice: {
+        type: Number,
+        min: 0, // Provider's revised price
+      },
+      newDate: {
+        type: Date, // New proposed date if availableOnClientTime is false
+      },
+      sentAt: {
+        type: Date,
+        default: null, // When the revised offer was sent
+      },
+      userResponse: {
+        type: String,
+        enum: ["pending", "accepted", "rejected"],
+        default: "pending",
+      },
+      respondedAt: {
+        type: Date,
+        default: null, // When user responded to the offer
+      },
+    },
   },
   {
     timestamps: true,

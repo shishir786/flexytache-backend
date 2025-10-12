@@ -10,9 +10,12 @@ import {
   getBookingStats,
   getProviderBookings,
   getProviderEarnings,
+  getUserRevisedOffers,
   markProviderCompleted,
   rejectBooking,
   resendServiceOTP,
+  respondToRevisedOffer,
+  sendRevisedOffer,
   startService,
 } from "./providerBooking.controller.js";
 
@@ -40,5 +43,10 @@ router
   .route("/:bookingId/complete")
   .patch(upload.array("serviceImages", 10), completeService); // Complete service
 router.route("/:bookingId/mark-complete").patch(markProviderCompleted); // Mark as complete by provider
+
+// Revised offer operations
+router.route("/:bookingId/send-revised-offer").post(sendRevisedOffer); // Send revised offer (provider)
+router.route("/:bookingId/revised-offer").get(getUserRevisedOffers); // Get specific booking's revised offer (user)
+router.route("/:bookingId/respond-revised-offer").patch(respondToRevisedOffer); // Respond to revised offer (user)
 
 export default router;

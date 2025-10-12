@@ -704,6 +704,255 @@ const getProviderEarnings = asyncHandler(async (req, res) => {
   }
 });
 
+// ============================================
+// REVISED OFFER SYSTEM
+// ============================================
+
+// Send revised offer to user
+const sendRevisedOffer = asyncHandler(async (req, res) => {
+  const { bookingId } = req.params;
+  const providerId = req.user._id;
+  const { availableOnClientTime, quoteDetails, newPrice, newDate } = req.body;
+
+  // Validate required fields
+  if (availableOnClientTime === undefined || !quoteDetails || !newPrice) {
+    throw new apiError(
+      400,
+      "availableOnClientTime, quoteDetails, and newPrice are required"
+    );
+  }
+
+  // If not available on client time, newDate is required
+  if (!availableOnClientTime && !newDate) {
+    throw new apiError(
+      400,
+      "newDate is required when not available on client time"
+    );
+  }
+
+  // Find the provider booking
+  const providerBooking = await ProviderBooking.findOne({
+    bookingId,
+    provider: providerId,
+  })
+    .populate("user", "fullname email")
+    .populate("service", "title");
+
+  if (!providerBooking) {
+    throw new apiError(404, "Booking not found or you don't have access to it");
+  }
+
+  // Check if booking is in correct state for revising
+  if (providerBooking.status !== "booking-request") {
+    throw new apiError(400, "Can only revise offers for booking requests");
+  }
+
+  // Update the revised offer
+  providerBooking.revisedOffer = {
+    isActive: true,
+    availableOnClientTime,
+    quoteDetails: quoteDetails.trim(),
+    newPrice,
+    newDate: availableOnClientTime ? null : new Date(newDate),
+    sentAt: new Date(),
+    userResponse: "pending",
+    respondedAt: null,
+  };
+
+  await providerBooking.save();
+
+  // Create notification for user
+  try {
+    const NotificationService = await import(
+      "../notifications/notification.service.js"
+    );
+
+    const notificationData = {
+      title: "📝 Revised Offer Received",
+      message: `${req.user.fullname} has sent a revised offer for "${providerBooking.service.title}". ${availableOnClientTime ? `New price: ${newPrice} points.` : `New date proposed: ${new Date(newDate).toLocaleDateString()} and price: ${newPrice} points.`}`,
+      relatedData: {
+        bookingId: providerBooking.bookingId,
+        providerId: providerId,
+        serviceId: providerBooking.service._id,
+        newPrice,
+        newDate: availableOnClientTime ? null : newDate,
+      },
+    };
+
+    await NotificationService.default.createUserNotification(
+      providerBooking.user._id,
+      "booking_revised_offer",
+      notificationData
+    );
+  } catch (error) {
+    console.error("Failed to create revised offer notification:", error);
+    // Don't fail the main operation if notification fails
+  }
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        revisedOffer: providerBooking.revisedOffer,
+        message: `Revised offer sent to ${providerBooking.user.fullname}`,
+      },
+      "Revised offer sent successfully"
+    )
+  );
+});
+
+// Get revised offer for specific booking (user endpoint)
+const getUserRevisedOffers = asyncHandler(async (req, res) => {
+  const { bookingId } = req.params;
+  const userId = req.user._id;
+
+  // Find the specific booking with revised offer
+  const providerBooking = await ProviderBooking.findOne({
+    bookingId,
+    user: userId,
+    "revisedOffer.isActive": true,
+  })
+    .populate("provider", "fullname avatar")
+    .populate("service", "title pointsPrice");
+
+  if (!providerBooking) {
+    throw new apiError(404, "Revised offer not found for this booking");
+  }
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        bookingId: providerBooking.bookingId,
+        provider: providerBooking.provider,
+        service: providerBooking.service,
+        originalDate: providerBooking.bookingDate,
+        originalPrice: providerBooking.servicePointsPrice,
+        revisedOffer: providerBooking.revisedOffer,
+        location: providerBooking.location,
+      },
+      "Revised offer retrieved successfully"
+    )
+  );
+});
+
+// Accept or reject revised offer (user endpoint)
+const respondToRevisedOffer = asyncHandler(async (req, res) => {
+  const { bookingId } = req.params;
+  const userId = req.user._id;
+  const { response } = req.body; // "accepted" or "rejected"
+
+  if (!response || !["accepted", "rejected"].includes(response)) {
+    throw new apiError(400, "Response must be 'accepted' or 'rejected'");
+  }
+
+  // Find the provider booking
+  const providerBooking = await ProviderBooking.findOne({
+    bookingId,
+    user: userId,
+    "revisedOffer.isActive": true,
+    "revisedOffer.userResponse": "pending",
+  })
+    .populate("provider", "fullname")
+    .populate("service", "title");
+
+  if (!providerBooking) {
+    throw new apiError(404, "Revised offer not found or already responded to");
+  }
+
+  // Update the response
+  providerBooking.revisedOffer.userResponse = response;
+  providerBooking.revisedOffer.respondedAt = new Date();
+
+  if (response === "accepted") {
+    // Update the booking with revised offer price
+    // Update servicePointsPrice (used for commission calculation)
+    providerBooking.servicePointsPrice = providerBooking.revisedOffer.newPrice;
+
+    // Update finalPrice (what user actually pays)
+    providerBooking.appliedCoupon.finalPrice =
+      providerBooking.revisedOffer.newPrice;
+
+    // Update booking date if provider changed it
+    if (!providerBooking.revisedOffer.availableOnClientTime) {
+      providerBooking.bookingDate = providerBooking.revisedOffer.newDate;
+    }
+
+    // Also update the original booking record to keep it in sync
+    const originalBooking = await Booking.findById(bookingId);
+    if (originalBooking) {
+      originalBooking.servicePointsPrice =
+        providerBooking.revisedOffer.newPrice;
+      originalBooking.appliedCoupon.finalPrice =
+        providerBooking.revisedOffer.newPrice;
+
+      if (!providerBooking.revisedOffer.availableOnClientTime) {
+        originalBooking.bookingDate = providerBooking.revisedOffer.newDate;
+      }
+
+      await originalBooking.save();
+    }
+
+    console.log(`✅ Revised offer accepted:
+      - Original price: ${providerBooking.servicePointsPrice} points
+      - New price: ${providerBooking.revisedOffer.newPrice} points
+      - Final price (user pays): ${providerBooking.appliedCoupon.finalPrice} points`);
+  }
+
+  // Deactivate the revised offer
+  providerBooking.revisedOffer.isActive = false;
+
+  await providerBooking.save();
+
+  // Create notification for provider
+  try {
+    const NotificationService = await import(
+      "../notifications/notification.service.js"
+    );
+
+    const notificationData = {
+      title:
+        response === "accepted"
+          ? "✅ Revised Offer Accepted"
+          : "❌ Revised Offer Rejected",
+      message: `${req.user.fullname} has ${response} your revised offer for "${providerBooking.service.title}".`,
+      relatedData: {
+        bookingId: bookingId,
+        userId: userId,
+        serviceId: providerBooking.service._id,
+        response: response,
+      },
+    };
+
+    await NotificationService.default.createProviderNotification(
+      providerBooking.provider._id,
+      `booking_offer_${response}`,
+      notificationData
+    );
+  } catch (error) {
+    console.error("Failed to create offer response notification:", error);
+    // Don't fail the main operation if notification fails
+  }
+
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        response,
+        updatedBooking:
+          response === "accepted"
+            ? {
+                bookingDate: providerBooking.bookingDate,
+                finalPrice: providerBooking.appliedCoupon.finalPrice,
+                servicePointsPrice: providerBooking.servicePointsPrice,
+              }
+            : null,
+      },
+      `Revised offer ${response} successfully`
+    )
+  );
+});
+
 export {
   acceptBooking,
   cancelBooking,
@@ -713,8 +962,11 @@ export {
   getBookingStats,
   getProviderBookings,
   getProviderEarnings,
+  getUserRevisedOffers,
   markProviderCompleted,
   rejectBooking,
   resendServiceOTP,
+  respondToRevisedOffer,
+  sendRevisedOffer,
   startService,
 };
