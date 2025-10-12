@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
+import {
+  requirePermission,
+  verifyAdminJWT,
+} from "../middlewares/adminAuth.middleware.js";
 import {
   getAllLegalDocuments,
   getLegalDocument,
@@ -10,13 +13,22 @@ import {
 
 const router = Router();
 
-
 router
   .route("/admin/:type")
-  .get(verifyAdminJWT, getLegalDocument)
-  .patch(verifyAdminJWT, updateLegalDocument);
+  .get(verifyAdminJWT, requirePermission("manage_legaldocs"), getLegalDocument)
+  .patch(
+    verifyAdminJWT,
+    requirePermission("manage_legaldocs"),
+    updateLegalDocument
+  );
 
-router.route("/admin").get(verifyAdminJWT, getAllLegalDocuments);
+router
+  .route("/admin")
+  .get(
+    verifyAdminJWT,
+    requirePermission("manage_legaldocs"),
+    getAllLegalDocuments
+  );
 
 router.route("/privacy-policy").get(getPrivacyPolicy);
 router.route("/terms-conditions").get(getTermsAndConditions);

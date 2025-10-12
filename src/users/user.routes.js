@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
+import {
+  requireAnyPermission,
+  requirePermission,
+  verifyAdminJWT,
+} from "../middlewares/adminAuth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload, videoUpload } from "../middlewares/multer.middleware.js";
 import {
@@ -54,22 +58,46 @@ router
 router.route("/feature-videos/:videoId").delete(deleteFeatureVideo); // Delete specific video
 
 // =======================================================
-// Admin Routes (Require admin authentication)
+// Admin Routes (Require admin authentication + specific permissions)
 // =======================================================
 // User management
-router.route("/admin/users").get(verifyAdminJWT, getAllUsers);
+router
+  .route("/admin/users")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    getAllUsers
+  );
 router
   .route("/admin/users/:userId")
-  .get(verifyAdminJWT, getUserById)
-  .patch(verifyAdminJWT, updateUserById)
-  .delete(verifyAdminJWT, deleteUserById);
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    getUserById
+  )
+  .patch(verifyAdminJWT, requirePermission("manage_users"), updateUserById)
+  .delete(verifyAdminJWT, requirePermission("manage_users"), deleteUserById);
 
 // Provider management
-router.route("/admin/providers/manage").get(verifyAdminJWT, getAllProviders); // Admin view with more details
+router
+  .route("/admin/providers/manage")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    getAllProviders
+  );
 router
   .route("/admin/providers/:providerId")
-  .get(verifyAdminJWT, getProviderById)
-  .patch(verifyAdminJWT, updateProviderById)
-  .delete(verifyAdminJWT, deleteProviderById);
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    getProviderById
+  )
+  .patch(verifyAdminJWT, requirePermission("manage_users"), updateProviderById)
+  .delete(
+    verifyAdminJWT,
+    requirePermission("manage_users"),
+    deleteProviderById
+  );
 
 export default router;

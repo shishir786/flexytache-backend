@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
+import {
+  requireAnyPermission,
+  verifyAdminJWT,
+} from "../middlewares/adminAuth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import {
   createBlog,
@@ -18,10 +21,26 @@ router.route("/").get(getAllBlogs);
 router.route("/:identifier").get(getBlog); // :identifier can be a slug or an ID
 
 // =======================================================
-// Admin Routes (Require admin authentication)
+// Admin Routes (Require admin authentication + blog permissions)
 // =======================================================
-router.route("/").post(verifyAdminJWT, upload.single("image"), createBlog);
-router.route("/:id").patch(verifyAdminJWT, upload.single("image"), updateBlog);
-router.route("/:id").delete(verifyAdminJWT, deleteBlog);
+router
+  .route("/")
+  .post(
+    verifyAdminJWT,
+    requireAnyPermission("manage_blogs"),
+    upload.single("image"),
+    createBlog
+  );
+router
+  .route("/:id")
+  .patch(
+    verifyAdminJWT,
+    requireAnyPermission("manage_blogs"),
+    upload.single("image"),
+    updateBlog
+  );
+router
+  .route("/:id")
+  .delete(verifyAdminJWT, requireAnyPermission("manage_blogs"), deleteBlog);
 
 export default router;

@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
+import {
+  requireAnyPermission,
+  requirePermission,
+  verifyAdminJWT,
+} from "../middlewares/adminAuth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import {
   confirmPurchase,
@@ -29,11 +33,41 @@ router
   .route("/transfer-commission")
   .post(verifyJWT, transferPointsWithCommission);
 
-// Admin routes (require admin role)
-router.route("/admin/config").get(verifyAdminJWT, getPointsConfig);
-router.route("/admin/config").put(verifyAdminJWT, updatePointsConfig);
-router.route("/admin/adjust").post(verifyAdminJWT, manualPointAdjustment);
-router.route("/admin/stats").get(verifyAdminJWT, getPointsStats);
-router.route("/admin/commission-stats").get(verifyAdminJWT, getCommissionStats);
+// Admin routes (require admin role + appropriate permissions)
+router
+  .route("/admin/config")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_settings", "view_settings"),
+    getPointsConfig
+  );
+router
+  .route("/admin/config")
+  .put(
+    verifyAdminJWT,
+    requirePermission("manage_settings"),
+    updatePointsConfig
+  );
+router
+  .route("/admin/adjust")
+  .post(
+    verifyAdminJWT,
+    requirePermission("manage_payments"),
+    manualPointAdjustment
+  );
+router
+  .route("/admin/stats")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("view_analytics", "manage_payments"),
+    getPointsStats
+  );
+router
+  .route("/admin/commission-stats")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("view_analytics", "manage_payments"),
+    getCommissionStats
+  );
 
 export default router;

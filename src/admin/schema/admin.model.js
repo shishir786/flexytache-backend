@@ -34,18 +34,7 @@ const adminSchema = new Schema(
     },
     permissions: {
       type: [String],
-      default: [
-        "manage_users",
-        "manage_services",
-        "manage_bookings",
-        "manage_categories",
-        "manage_payments",
-        "manage_blogs",
-        "manage_settings",
-        "manage_admins",
-        "view_admins",
-        "view_analytics",
-      ],
+      default: [], // Will be auto-set based on adminLevel
     },
     lastLogin: {
       type: Date,
@@ -57,16 +46,7 @@ const adminSchema = new Schema(
     },
     managedSections: {
       type: [String],
-      default: [
-        "users",
-        "providers",
-        "services",
-        "bookings",
-        "categories",
-        "blogs",
-        "admins",
-        "settings",
-      ],
+      default: [], // Will be auto-set based on adminLevel
     },
     isActive: {
       type: Boolean,
@@ -87,6 +67,111 @@ adminSchema.pre("save", async function (next) {
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
+
+// 🎯 Middleware: Auto-assign permissions and sections based on admin level
+adminSchema.pre("save", function (next) {
+  if (this.isModified("adminLevel") || this.isNew) {
+    this.setPermissionsByLevel();
+  }
+  next();
+});
+
+// 🎯 Instance method: Set permissions and managed sections based on admin level
+adminSchema.methods.setPermissionsByLevel = function () {
+  switch (this.adminLevel) {
+    case "super_admin":
+      // Super Admin: Full access to everything
+      this.permissions = [
+        "manage_users",
+        "manage_services",
+        "manage_bookings",
+        "manage_categories",
+        "manage_payments",
+        "manage_blogs",
+        "manage_legaldocs",
+        "manage_settings",
+        "manage_admins",
+        "view_admins",
+        "view_analytics",
+        "create_admin",
+        "delete_admin",
+      ];
+      this.managedSections = [
+        "users",
+        "providers",
+        "services",
+        "bookings",
+        "categories",
+        "blogs",
+        "legaldocs",
+        "admins",
+        "settings",
+        "analytics",
+        "payments",
+      ];
+      break;
+
+    case "admin":
+      // Admin: Everything except admin management (cannot manage other admins)
+      this.permissions = [
+        "manage_users",
+        "manage_services",
+        "manage_bookings",
+        "manage_categories",
+        "manage_payments",
+        "manage_blogs",
+        "manage_legaldocs",
+        "manage_settings",
+        "view_admins",
+        "view_analytics",
+      ];
+      this.managedSections = [
+        "users",
+        "providers",
+        "services",
+        "bookings",
+        "categories",
+        "blogs",
+        "legaldocs",
+        "settings",
+        "analytics",
+        "payments",
+      ];
+      break;
+
+    case "moderator":
+      // Moderator: View-only for most things, full access to blogs and legal docs
+      this.permissions = [
+        "view_users",
+        "view_services",
+        "view_bookings",
+        "view_categories",
+        "view_payments",
+        "manage_blogs", // Full blog access
+        "manage_legaldocs", // Full legal docs access
+        "view_settings",
+        "view_analytics",
+      ];
+      this.managedSections = [
+        "users",
+        "providers",
+        "services",
+        "bookings",
+        "categories",
+        "blogs", // Full access
+        "legaldocs", // Full access
+        "settings",
+        "analytics",
+        "payments",
+      ];
+      break;
+
+    default:
+      // Default to moderator permissions
+      this.adminLevel = "moderator";
+      this.setPermissionsByLevel();
+  }
+};
 
 // 🔍 Instance method: check if password is correct
 adminSchema.methods.isPasswordCorrect = async function (password) {

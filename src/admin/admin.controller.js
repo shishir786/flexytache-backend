@@ -10,17 +10,21 @@ import { Admin } from "./schema/admin.model.js";
 
 // Create Admin (Super Admin only)
 const createAdmin = asyncHandler(async (req, res) => {
-  const {
-    fullname,
-    email,
-    password,
-    adminLevel,
-    permissions,
-    managedSections,
-  } = req.body;
+  const { fullname, email, password, adminLevel } = req.body;
 
-  if (!fullname || !email || !password) {
-    throw new apiError(400, "Fullname, email, and password are required");
+  if (!fullname || !email || !password || !adminLevel) {
+    throw new apiError(
+      400,
+      "Fullname, email, password, and adminLevel are required"
+    );
+  }
+
+  // Validate adminLevel
+  if (!["super_admin", "admin", "moderator"].includes(adminLevel)) {
+    throw new apiError(
+      400,
+      "Invalid adminLevel. Must be: super_admin, admin, or moderator"
+    );
   }
 
   // Check if admin with email already exists
@@ -39,28 +43,13 @@ const createAdmin = asyncHandler(async (req, res) => {
     }
   }
 
+  // Create admin - permissions and sections will be auto-set based on adminLevel
   const admin = await Admin.create({
     fullname,
     email,
     password,
     profileImage: profileImageUrl,
-    managedSections: managedSections || [
-      "users",
-      "providers",
-      "services",
-      "bookings",
-      "categories",
-      "blogs",
-    ],
-    adminLevel: adminLevel || "admin",
-    permissions: permissions || [
-      "manage_users",
-      "manage_services",
-      "manage_bookings",
-      "manage_categories",
-      "manage_blogs",
-      "manage_settings",
-    ],
+    adminLevel, // Permissions and managedSections will be auto-assigned
   });
 
   const createdAdmin = await Admin.findById(admin._id).select(
@@ -73,7 +62,7 @@ const createAdmin = asyncHandler(async (req, res) => {
       new apiResponse(
         201,
         { admin: createdAdmin },
-        "Admin created successfully"
+        `${adminLevel} created successfully`
       )
     );
 });

@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
+import {
+  requireAnyPermission,
+  verifyAdminJWT,
+} from "../middlewares/adminAuth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import {
@@ -36,8 +39,14 @@ router
   .delete(deleteProviderProject); // Delete own project
 
 // =======================================================
-// Admin Routes (Require admin authentication)
+// Admin Routes (Require admin authentication + permissions)
 // =======================================================
-router.route("/admin/all").get(verifyAdminJWT, getAllProjects); // Get all projects (admin only)
+router
+  .route("/admin/all")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    getAllProjects
+  ); // Get all projects (admin only)
 
 export default router;

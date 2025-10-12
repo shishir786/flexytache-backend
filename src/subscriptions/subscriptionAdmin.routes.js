@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { requireAnyPermission } from "../middlewares/adminAuth.middleware.js";
+import {
+  requireAnyPermission,
+  requirePermission,
+} from "../middlewares/adminAuth.middleware.js";
 import {
   adminCancelSubscription,
   getAllSubscriptionConfigs,
@@ -19,46 +22,43 @@ const router = Router();
 router
   .route("/configs")
   .get(
-    requireAnyPermission("manage_admins", "view_analytics"),
+    requireAnyPermission("manage_settings", "view_settings"),
     getAllSubscriptionConfigs
   );
 router
   .route("/configs/initialize")
-  .post(requireAnyPermission("manage_admins"), initializeDefaultConfigs);
+  .post(requirePermission("manage_settings"), initializeDefaultConfigs);
 
 // Pricing management (simplified endpoints for admins)
 router
   .route("/pricing")
   .get(
-    requireAnyPermission("manage_admins", "view_analytics"),
+    requireAnyPermission("manage_settings", "view_settings"),
     getCurrentPricing
   )
-  .patch(
-    requireAnyPermission("manage_admins", "view_analytics"),
-    updateSubscriptionPricing
-  );
+  .patch(requirePermission("manage_settings"), updateSubscriptionPricing);
 
 // Subscription management
 router
   .route("/all")
   .get(
-    requireAnyPermission("manage_admins", "view_analytics"),
+    requireAnyPermission("manage_payments", "view_payments"),
     getAllSubscriptions
   );
 router
   .route("/statistics")
   .get(
-    requireAnyPermission("manage_admins", "view_analytics"),
+    requireAnyPermission("view_analytics", "manage_payments"),
     getSubscriptionStatistics
   );
 router
   .route("/analytics/revenue")
   .get(
-    requireAnyPermission("manage_admins", "view_analytics"),
+    requireAnyPermission("view_analytics", "manage_payments"),
     getRevenueAnalytics
   );
 router
   .route("/:subscriptionId/cancel")
-  .patch(requireAnyPermission("manage_admins"), adminCancelSubscription);
+  .patch(requirePermission("manage_payments"), adminCancelSubscription);
 
 export default router;

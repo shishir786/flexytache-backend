@@ -48,14 +48,12 @@ router
   );
 router.route("/me/change-password").post(changeAdminPassword);
 
-// Admin management routes (require manage_admins permission)
-router
-  .route("/create")
-  .post(
-    requireAnyPermission("manage_admins", "view_admins"),
-    upload.fields([{ name: "profileImage", maxCount: 1 }]),
-    createAdmin
-  );
+// Admin management routes (require specific permissions)
+router.route("/create").post(
+  requirePermission("create_admin"), // Only super_admin has this permission
+  upload.fields([{ name: "profileImage", maxCount: 1 }]),
+  createAdmin
+);
 
 router
   .route("/all")
@@ -65,15 +63,16 @@ router
   .route("/:adminId")
   .get(requireAnyPermission("manage_admins", "view_admins"), getAdminById)
   .patch(
-    requirePermission("manage_admins"),
+    requirePermission("manage_admins"), // Only super_admin can manage other admins
     upload.fields([{ name: "profileImage", maxCount: 1 }]),
     updateAdmin
   )
-  .delete(requirePermission("manage_admins"), deleteAdmin);
+  .delete(requirePermission("delete_admin"), deleteAdmin); // Only super_admin can delete
 
-router
-  .route("/:adminId/toggle-status")
-  .patch(requirePermission("manage_admins"), toggleAdminStatus);
+router.route("/:adminId/toggle-status").patch(
+  requirePermission("manage_admins"), // Only super_admin can toggle admin status
+  toggleAdminStatus
+);
 
 // Subscription management routes
 router.use("/subscriptions", subscriptionAdminRouter);
