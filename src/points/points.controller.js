@@ -7,7 +7,7 @@ import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { PointsConfig } from "./schema/pointsConfig.model.js";
 
-// Get user's points balance
+
 const getPointsBalance = asyncHandler(async (req, res) => {
   const userId = req.user?._id;
   const userRole = req.user?.role;
@@ -38,7 +38,7 @@ const getPointsBalance = asyncHandler(async (req, res) => {
     );
 });
 
-// Get points pricing information
+
 const getPointsPricing = asyncHandler(async (req, res) => {
   // Get active pricing configuration from database
   const config = await PointsConfig.findOne({ isActive: true });
@@ -74,7 +74,7 @@ const getPointsPricing = asyncHandler(async (req, res) => {
     );
 });
 
-// Purchase points through payment
+
 const purchasePoints = asyncHandler(async (req, res) => {
   const { packageId, paymentMethod = "card" } = req.body;
   const userId = req.user?._id;
@@ -233,7 +233,7 @@ const purchasePoints = asyncHandler(async (req, res) => {
   );
 });
 
-// Transfer points with commission (for booking completion)
+
 const transferPointsWithCommission = asyncHandler(async (req, res) => {
   const { providerBookingId } = req.body;
   const userId = req.user?._id;
@@ -310,8 +310,7 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
   }
 });
 
-// TODO: STRIPE PAYMENT CONFIRMATION ENDPOINT
-// This endpoint will be called after Stripe confirms the payment
+
 const confirmPurchase = asyncHandler(async (req, res) => {
   /* STRIPE IMPLEMENTATION:
 

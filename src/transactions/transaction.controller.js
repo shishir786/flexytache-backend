@@ -7,11 +7,7 @@ import TransactionService from "./transaction.service.js";
 // ADMIN TRANSACTION ANALYTICS (GET ONLY)
 // =======================================================
 
-/**
- * @desc Get all transactions with filters and pagination (Admin)
- * @route GET /api/v1/transactions/admin/all
- * @access Private (Admin only)
- */
+
 const getAllTransactions = asyncHandler(async (req, res) => {
   const {
     page = 1,
@@ -58,11 +54,7 @@ const getAllTransactions = asyncHandler(async (req, res) => {
     .json(new apiResponse(200, result, "Transactions retrieved successfully"));
 });
 
-/**
- * @desc Get transaction statistics (Admin)
- * @route GET /api/v1/transactions/admin/stats
- * @access Private (Admin only)
- */
+
 const getTransactionStatistics = asyncHandler(async (req, res) => {
   const { period = "30" } = req.query;
 
@@ -81,11 +73,7 @@ const getTransactionStatistics = asyncHandler(async (req, res) => {
     );
 });
 
-/**
- * @desc Get monthly revenue analytics (Admin)
- * @route GET /api/v1/transactions/admin/analytics/monthly
- * @access Private (Admin only)
- */
+
 const getMonthlyRevenue = asyncHandler(async (req, res) => {
   const { year = new Date().getFullYear() } = req.query;
 
@@ -109,11 +97,7 @@ const getMonthlyRevenue = asyncHandler(async (req, res) => {
     );
 });
 
-/**
- * @desc Get yearly revenue summary (Admin)
- * @route GET /api/v1/transactions/admin/analytics/yearly
- * @access Private (Admin only)
- */
+
 const getYearlyRevenueSummary = asyncHandler(async (req, res) => {
   const { startYear = 2020, endYear = new Date().getFullYear() } = req.query;
 
@@ -133,11 +117,7 @@ const getYearlyRevenueSummary = asyncHandler(async (req, res) => {
     );
 });
 
-/**
- * @desc Get transactions by type (Admin)
- * @route GET /api/v1/transactions/admin/by-type/:type
- * @access Private (Admin only)
- */
+
 const getTransactionsByType = asyncHandler(async (req, res) => {
   const { type } = req.params;
   const {
@@ -182,11 +162,7 @@ const getTransactionsByType = asyncHandler(async (req, res) => {
     );
 });
 
-/**
- * @desc Get user transaction history (Admin)
- * @route GET /api/v1/transactions/admin/user/:userId
- * @access Private (Admin only)
- */
+
 const getUserTransactionHistory = asyncHandler(async (req, res) => {
   const { userId } = req.params;
   const {
