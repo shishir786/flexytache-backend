@@ -201,7 +201,7 @@ const purchasePoints = asyncHandler(async (req, res) => {
   try {
     await NotificationService.notifyAllAdmins({
       type: "points_purchase",
-      title: "💰 Points Purchased",
+      title: "Points Purchased",
       message: `User ${user.fullname} purchased ${totalPointsToAdd} points for €${totalCost.toFixed(2)}.`,
       relatedData: {
         userId: user._id,
