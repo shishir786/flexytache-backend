@@ -34,6 +34,8 @@ class TransactionService {
     stripePaymentId = null,
     gatewayFee = 0,
     description = null,
+    status,
+    completedAt,
   }) {
     const transactionData = {
       type: "points_purchase",
@@ -53,8 +55,18 @@ class TransactionService {
         netAmount: amount - gatewayFee,
       },
       description: description || `Purchase of ${pointsPurchased} points`,
-      status: stripePaymentId ? "completed" : "pending",
-      completedAt: stripePaymentId ? new Date() : null,
+      status:
+        status !== undefined
+          ? status
+          : stripePaymentId
+            ? "completed"
+            : "pending",
+      completedAt:
+        status === "completed"
+          ? completedAt || new Date()
+          : stripePaymentId
+            ? new Date()
+            : null,
     };
 
     return await this.createTransaction(transactionData);
@@ -78,6 +90,8 @@ class TransactionService {
     stripePaymentId = null,
     gatewayFee = 0,
     description = null,
+    status,
+    completedAt,
   }) {
     const transactionData = {
       type: "subscription_payment",
@@ -99,8 +113,18 @@ class TransactionService {
       },
       description:
         description || `${planType} subscription payment for ${duration} days`,
-      status: stripePaymentId ? "completed" : "pending",
-      completedAt: stripePaymentId ? new Date() : null,
+      status:
+        status !== undefined
+          ? status
+          : stripePaymentId
+            ? "completed"
+            : "pending",
+      completedAt:
+        status === "completed"
+          ? completedAt || new Date()
+          : stripePaymentId
+            ? new Date()
+            : null,
     };
 
     return await this.createTransaction(transactionData);

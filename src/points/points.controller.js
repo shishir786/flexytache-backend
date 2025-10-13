@@ -1,10 +1,11 @@
+import NotificationService from "../notifications/notification.service.js";
+import TransactionService from "../transactions/transaction.service.js";
 import { Provider } from "../users/schema/provider.model.js";
 import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { PointsConfig } from "./schema/pointsConfig.model.js";
-import NotificationService from "../notifications/notification.service.js";
 
 // Get user's points balance
 const getPointsBalance = asyncHandler(async (req, res) => {
@@ -174,6 +175,28 @@ const purchasePoints = asyncHandler(async (req, res) => {
 
   await user.addPoints(totalPointsToAdd);
 
+  // Record transaction in unified transaction system
+  try {
+    await TransactionService.createPointsPurchaseTransaction({
+      userId: user._id,
+      userType: userRole === "provider" ? "Provider" : "User",
+      amount: totalCost,
+      pointsPurchased: basePoints,
+      pointsRate: totalCost / basePoints,
+      previousBalance: user.points - totalPointsToAdd,
+      newBalance: user.points,
+      paymentMethod,
+      stripePaymentId: null, // No Stripe for simulated
+      gatewayFee: 0,
+      description: `Purchased ${basePoints} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus` : ""}`,
+      status: "completed",
+      completedAt: new Date(),
+    });
+  } catch (err) {
+    console.error("Failed to record transaction:", err);
+    // Do not fail main request if transaction logging fails
+  }
+
   // Notify admin
   try {
     await NotificationService.notifyAllAdmins({
@@ -185,7 +208,10 @@ const purchasePoints = asyncHandler(async (req, res) => {
       },
     });
   } catch (notificationError) {
-    console.error("Failed to send purchase notification to admin:", notificationError);
+    console.error(
+      "Failed to send purchase notification to admin:",
+      notificationError
+    );
     // Do not fail the main request if notification fails
   }
 

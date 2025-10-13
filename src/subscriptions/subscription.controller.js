@@ -1,3 +1,5 @@
+import NotificationService from "../notifications/notification.service.js";
+import TransactionService from "../transactions/transaction.service.js";
 import { Provider } from "../users/schema/provider.model.js";
 import { User } from "../users/schema/user.model.js";
 import apiError from "../utility/api-error.js";
@@ -109,16 +111,57 @@ const subscribeToPremium = asyncHandler(async (req, res) => {
   const user = await UserModel.findById(userId);
   await user.activatePremiumMembership(endDate, subscription._id);
 
+  // Create transaction for subscription purchase (after user is loaded)
+  try {
+    await TransactionService.createSubscriptionTransaction({
+      userId: user._id,
+      userType: userType === "provider" ? "Provider" : "User",
+      amount: config.monthlyPrice,
+      subscriptionId: subscription._id,
+      planType: config.planType || "premium", // fallback if not present
+      duration: config.durationDays,
+      startDate,
+      endDate,
+      paymentMethod,
+      stripePaymentId: null, // Not used in simulated/dev mode
+      gatewayFee: 0,
+      description: `Purchased premium subscription (${config.durationDays} days)`,
+      status: "completed",
+      completedAt: new Date(),
+    });
+  } catch (err) {
+    console.error("Failed to record subscription transaction:", err);
+    // Do not fail main request if transaction logging fails
+  }
+
+  // Notify admin of new subscription
+  try {
+    await NotificationService.notifyAllAdmins({
+      type: "subscription_purchase",
+      title: "🛡️ Premium Subscription Purchased",
+      message: `User ${user.fullname} purchased a premium subscription for €${config.monthlyPrice.toFixed(2)} (${config.durationDays} days).`,
+      relatedData: {
+        userId: user._id,
+        subscriptionId: subscription._id,
+      },
+    });
+  } catch (notificationError) {
+    console.error(
+      "Failed to send subscription notification to admin:",
+      notificationError
+    );
+    // Do not fail the main request if notification fails
+  }
+
   // 🎉 FIRST SUBSCRIPTION BONUS: Add +10 points for users on their first subscription
   if (userType === "user") {
-    // Check if this is the user's first subscription
+    // Check if this is the user's first-ever subscription (any status)
     const subscriptionCount = await Subscription.countDocuments({
       user: userId,
       userModel: "User",
-      status: { $in: ["active", "expired"] }, // Count both active and past subscriptions
     });
 
-    // If this is their first subscription (count = 1, since we just created it)
+    // Only award bonus if this is truly the first subscription
     if (subscriptionCount === 1) {
       const bonusPoints = 10;
       await user.addPoints(bonusPoints);
@@ -319,7 +362,6 @@ const renewSubscription = asyncHandler(async (req, res) => {
   //
   // 3. Set payment reference from Stripe:
   //    paymentReference = renewalPaymentIntent.id;
-  //
   // ===============================================================================
 
   // Calculate new end date

@@ -63,7 +63,14 @@ const transactionSchema = new mongoose.Schema(
     paymentMethod: {
       type: String,
       required: true,
-      enum: ["stripe", "paypal", "bank_transfer", "apple_pay", "google_pay"],
+      enum: [
+        "card",
+        "stripe",
+        "paypal",
+        "bank_transfer",
+        "apple_pay",
+        "google_pay",
+      ],
     },
 
     // Points purchase specific details
