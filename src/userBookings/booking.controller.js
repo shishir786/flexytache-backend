@@ -11,7 +11,7 @@ import { Booking } from "./schema/booking.model.js";
 
 // Create a new booking
 const createBooking = asyncHandler(async (req, res) => {
-  const { serviceId } = req.params; // Correctly get serviceId from URL
+  const { serviceId } = req.params; 
   const { bookingDate, address, apartmentNumber, details, couponId } =
     req.body || {};
 

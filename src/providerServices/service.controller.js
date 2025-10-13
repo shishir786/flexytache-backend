@@ -157,7 +157,6 @@ const getServiceById = asyncHandler(async (req, res) => {
     throw new apiError(400, "Service ID is required");
   }
 
-  // Validate ObjectId format to prevent CastError
   if (!mongoose.Types.ObjectId.isValid(serviceId)) {
     throw new apiError(400, "Invalid service ID format");
   }
@@ -329,8 +328,6 @@ const getPopularServices = asyncHandler(async (req, res) => {
     );
 });
 
-// Get services by location (removed - location functionality not available in simplified model)
-// This function is deprecated as location fields were removed
 const getServicesByLocation = asyncHandler(async (req, res) => {
   throw new apiError(
     400,
@@ -492,7 +489,6 @@ const getServiceBookings = asyncHandler(async (req, res) => {
     throw new apiError(403, "Not authorized to view bookings for this service");
   }
 
-  // Build filter
   const filter = { service: serviceId };
   if (status) {
     filter.status = status;
@@ -522,7 +518,6 @@ const getServiceBookings = asyncHandler(async (req, res) => {
   );
 });
 
-// Increment completed jobs for a service (called when booking is completed by both parties)
 const incrementServiceCompletedJobs = asyncHandler(async (serviceId) => {
   const service = await ProviderService.findById(serviceId);
   if (!service) {
