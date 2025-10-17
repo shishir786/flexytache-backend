@@ -18,6 +18,7 @@ import {
   getFeatureVideos,
   getOwnProviderProfile,
   getProviderById,
+  getProviderFeatureVideosPublic,
   getProviderProfile,
   getRecommendedProviders,
   getUserById,
@@ -34,6 +35,9 @@ const router = Router();
 // Public Routes (No authentication required)
 // =======================================================
 router.route("/provider/:providerId").get(getProviderProfile);
+router
+  .route("/provider/:providerId/feature-videos")
+  .get(getProviderFeatureVideosPublic);
 router.route("/providers").get(getAllProviders); // Get all providers - public access
 router.route("/providers/recommended").get(getRecommendedProviders);
 

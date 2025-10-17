@@ -1,3 +1,4 @@
+import fs from "fs";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
@@ -92,22 +93,63 @@ const updateAvatar = asyncHandler(async (req, res) => {
   const avatarUpload = await saveToLocal(avatarLocalPath);
 
   if (!avatarUpload?.url) {
-    throw new apiError(400, "Avatar upload failed");
+    // Diagnostic information
+    try {
+      console.error("Avatar upload failed - saveToLocal returned null", {
+        fileProvided: !!req.file,
+        tempPath: avatarLocalPath,
+        tempExists: fs.existsSync(avatarLocalPath),
+        tempSize: fs.existsSync(avatarLocalPath)
+          ? fs.statSync(avatarLocalPath).size
+          : null,
+      });
+    } catch (diagErr) {
+      console.error("Error during avatar upload diagnostics", diagErr);
+    }
+
+    // Return a generic error to the client
+    throw new apiError(500, "Avatar upload failed. Please try again later.");
   }
 
+  // If the authenticated user is a provider, update the Provider doc
+  if (req.user?.role === "provider") {
+    const provider = await Provider.findByIdAndUpdate(
+      req.user?._id,
+      { $set: { avatar: avatarUpload.url } },
+      { new: true }
+    ).select("-password -refreshToken");
+
+    if (!provider) {
+      throw new apiError(404, "Provider not found");
+    }
+
+    const formatted = formatUserForResponse(provider);
+    return res
+      .status(200)
+      .json(new apiResponse(200, formatted, "Avatar updated"));
+  }
+
+  // Otherwise update a normal User
   const user = await User.findByIdAndUpdate(
     req.user?._id,
     { $set: { avatar: avatarUpload.url } },
     { new: true }
-  ).select("-password");
+  ).select("-password -refreshToken");
 
-  return res.status(200).json(new apiResponse(200, user, "Avatar updated"));
+  if (!user) {
+    throw new apiError(404, "User not found");
+  }
+
+  const formattedUser = formatUserForResponse(user);
+  return res
+    .status(200)
+    .json(new apiResponse(200, formattedUser, "Avatar updated"));
 });
 
 const uploadFeatureVideo = asyncHandler(async (req, res) => {
   const videoLocalPath = req.file?.path;
   const userId = req.user?._id;
-  const { title } = req.body; // Optional video title
+  // no title is stored for feature videos
 
   if (!videoLocalPath) {
     throw new apiError(400, "Video file is required");
@@ -134,10 +176,9 @@ const uploadFeatureVideo = asyncHandler(async (req, res) => {
     throw new apiError(400, "Video upload failed");
   }
 
-  // Add new video to the featureVideos array
+  // Add new video to the featureVideos array (no title stored)
   const newVideo = {
     url: videoUpload.url,
-    title: title || "",
     uploadedAt: new Date(),
   };
 
@@ -227,6 +268,33 @@ const getFeatureVideos = asyncHandler(async (req, res) => {
       "Feature videos retrieved successfully"
     )
   );
+});
+
+// Public: get feature videos for a provider by providerId
+const getProviderFeatureVideosPublic = asyncHandler(async (req, res) => {
+  const { providerId } = req.params;
+
+  const provider = await Provider.findById(providerId).select(
+    "fullname avatar featureVideos"
+  );
+
+  if (!provider) {
+    throw new apiError(404, "Provider not found");
+  }
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        {
+          providerId: provider._id,
+          fullname: provider.fullname,
+          featureVideos: provider.featureVideos || [],
+        },
+        "Provider feature videos retrieved successfully"
+      )
+    );
 });
 
 const getProviderProfile = asyncHandler(async (req, res) => {
@@ -609,6 +677,7 @@ export {
   getFeatureVideos,
   getOwnProviderProfile,
   getProviderById,
+  getProviderFeatureVideosPublic,
   getProviderProfile,
   getRecommendedProviders,
   getUserById,
