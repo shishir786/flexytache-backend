@@ -1,6 +1,7 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import path from "path";
 
 const app = express();
 
@@ -14,6 +15,12 @@ app.use(
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
+// Also expose images under the API prefix so URLs like
+// GET /api/v1/images/<filename> work for clients using that path.
+app.use(
+  "/api/v1/images",
+  express.static(path.join(process.cwd(), "public", "images"))
+);
 
 app.use(cookieParser());
 
