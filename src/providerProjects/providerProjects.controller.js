@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { ServiceCategory } from "../serviceCategories/schema/serviceCategory.model.js";
+import { Provider } from "../users/schema/provider.model.js";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
@@ -45,8 +46,17 @@ const createProviderProject = asyncHandler(async (req, res) => {
     throw new apiError(500, "Project photo upload failed");
   }
 
-  // Validate service type exists
-  const validServiceType = await ServiceCategory.findById(serviceType);
+  // Validate service type exists. Accept either ObjectId or name/slug string.
+  let validServiceType = null;
+  if (mongoose.isValidObjectId(serviceType)) {
+    validServiceType = await ServiceCategory.findById(serviceType);
+  } else {
+    // allow clients to pass the category name or slug
+    validServiceType = await ServiceCategory.findOne({
+      $or: [{ name: serviceType }, { slug: serviceType }],
+    });
+  }
+
   if (!validServiceType) {
     throw new apiError(400, "Invalid service type");
   }
@@ -55,7 +65,7 @@ const createProviderProject = asyncHandler(async (req, res) => {
     projectName,
     projectAddress,
     projectPrice: parseFloat(projectPrice),
-    serviceType,
+    serviceType: validServiceType._id,
     projectDetails,
     projectPhoto: projectPhotoUpload.url,
     provider: providerId,
@@ -102,16 +112,26 @@ const updateProviderProject = asyncHandler(async (req, res) => {
     throw new apiError(404, "Project not found or access denied");
   }
 
-  // Validate service type if provided
-  if (serviceType) {
-    const validServiceType = await ServiceCategory.findById(serviceType);
-    if (!validServiceType) {
-      throw new apiError(400, "Invalid service type");
-    }
-  }
-
   // Prepare update object
   const updateData = {};
+
+  // Validate service type if provided. Accept either ObjectId or name/slug string.
+  if (serviceType) {
+    let validServiceTypeUpdate = null;
+    if (mongoose.isValidObjectId(serviceType)) {
+      validServiceTypeUpdate = await ServiceCategory.findById(serviceType);
+    } else {
+      validServiceTypeUpdate = await ServiceCategory.findOne({
+        $or: [{ name: serviceType }, { slug: serviceType }],
+      });
+    }
+
+    if (!validServiceTypeUpdate) {
+      throw new apiError(400, "Invalid service type");
+    }
+    // ensure updateData uses the resolved ObjectId
+    updateData.serviceType = validServiceTypeUpdate._id;
+  }
   if (projectName) updateData.projectName = projectName;
   if (projectAddress) updateData.projectAddress = projectAddress;
   if (projectPrice) updateData.projectPrice = parseFloat(projectPrice);
@@ -156,35 +176,80 @@ const deleteProviderProject = asyncHandler(async (req, res) => {
     throw new apiError(400, "Invalid project ID format");
   }
 
-  // Find and delete the project (ensure it belongs to the current provider)
-  const project = await ProviderProject.findOneAndDelete({
-    _id: id,
-    provider: providerId,
-  });
+  // Soft-delete the project (set isActive=false and deletedAt)
+  const project = await ProviderProject.findOneAndUpdate(
+    { _id: id, provider: providerId },
+    { $set: { isActive: false, deletedAt: new Date() } },
+    { new: true }
+  );
+
   if (!project) {
     throw new apiError(404, "Project not found or access denied");
   }
 
   return res
     .status(200)
-    .json(new apiResponse(200, {}, "Provider project deleted successfully"));
+    .json(
+      new apiResponse(200, project, "Provider project deleted successfully")
+    );
 });
 
 // Get all projects for a provider (Public - for profile viewing)
 const getProviderProjects = asyncHandler(async (req, res) => {
   const { providerId } = req.params;
+  let resolvedProviderId = providerId;
 
+  // If not a valid ObjectId, try to resolve by email, mobile or fullname
   if (!mongoose.isValidObjectId(providerId)) {
-    throw new apiError(400, "Invalid provider ID format");
+    const provider = await Provider.findOne({
+      $or: [
+        { email: providerId.toLowerCase?.() || providerId },
+        { mobile: providerId },
+        { fullname: { $regex: `^${providerId}$`, $options: "i" } },
+      ],
+    }).select("_id");
+
+    if (!provider) {
+      throw new apiError(400, "Invalid provider ID or provider not found");
+    }
+
+    resolvedProviderId = provider._id;
   }
 
   const projects = await ProviderProject.find({
-    provider: providerId,
+    provider: resolvedProviderId,
     isActive: true,
   })
     .populate("serviceType", "name description")
     .populate("provider", "fullname email")
     .sort({ createdAt: -1 });
+
+  // If none found, try a permissive lookup (no isActive filter) to help diagnose
+  if (!projects || projects.length === 0) {
+    const anyProjects = await ProviderProject.find({
+      provider: resolvedProviderId,
+    })
+      .populate("serviceType", "name description")
+      .populate("provider", "fullname email")
+      .sort({ createdAt: -1 });
+
+    if (anyProjects && anyProjects.length > 0) {
+      // Log a warning to server logs so maintainers can inspect why projects are inactive
+      console.warn(
+        `Provider ${resolvedProviderId} has projects but none are active. Returning all projects for diagnosis.`
+      );
+
+      return res
+        .status(200)
+        .json(
+          new apiResponse(
+            200,
+            anyProjects,
+            "Provider projects retrieved (includes inactive projects)"
+          )
+        );
+    }
+  }
 
   return res
     .status(200)

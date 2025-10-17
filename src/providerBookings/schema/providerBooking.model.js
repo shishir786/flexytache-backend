@@ -448,8 +448,24 @@ providerBookingSchema.methods.transferPoints = async function () {
       - Commission rate: ${commissionRate * 100}%
       - Platform commission: ${platformCommission} points (on original price)
       - Provider earnings: ${providerAmount} points`);
+    // Save the booking state first
+    await this.save();
 
-    return this.save();
+    // Increment the completedJobs counter on the service.
+    // Use the ProviderService model directly to avoid circular controller imports.
+    try {
+      const { ProviderService } = await import(
+        "../../providerServices/schema/providerService.model.js"
+      );
+      await ProviderService.findByIdAndUpdate(this.service, {
+        $inc: { completedJobs: 1 },
+      });
+    } catch (err) {
+      console.error("Failed to increment completedJobs for service:", err);
+      // Do not throw - points transfer has already succeeded; log and continue
+    }
+
+    return this;
   } catch (error) {
     console.error("Points transfer failed:", error);
     throw error;

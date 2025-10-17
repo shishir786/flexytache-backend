@@ -19,6 +19,7 @@ import {
   getOwnProviderProfile,
   getProviderById,
   getProviderProfile,
+  getRecommendedProviders,
   getUserById,
   updateAvatar,
   updateProviderById,
@@ -34,6 +35,7 @@ const router = Router();
 // =======================================================
 router.route("/provider/:providerId").get(getProviderProfile);
 router.route("/providers").get(getAllProviders); // Get all providers - public access
+router.route("/providers/recommended").get(getRecommendedProviders);
 
 // =======================================================
 // User Routes (Require user authentication)

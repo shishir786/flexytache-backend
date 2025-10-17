@@ -9,6 +9,27 @@ import {
 import { Provider } from "./schema/provider.model.js";
 import { User } from "./schema/user.model.js";
 
+// Get recommended providers (public) - top providers by completed jobs
+const getRecommendedProviders = asyncHandler(async (req, res) => {
+  // optional query param `limit`, default 3
+  const limit = Math.max(1, Math.min(50, parseInt(req.query.limit || "3")));
+
+  // Sort primarily by stats.completedBookings (descending), secondary by averageRating
+  const providers = await Provider.find({})
+    .select(
+      "fullname email avatar stats.averageRating stats.completedBookings averageRating totalReviews isVerified"
+    )
+    .sort({ "stats.completedBookings": -1, averageRating: -1 })
+    .limit(limit)
+    .lean();
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(200, { providers }, "Recommended providers retrieved")
+    );
+});
+
 const currentUser = asyncHandler(async (req, res) => {
   const formattedUser = formatUserForResponse(req.user);
 
@@ -589,6 +610,7 @@ export {
   getOwnProviderProfile,
   getProviderById,
   getProviderProfile,
+  getRecommendedProviders,
   getUserById,
   updateAvatar,
   updateProviderById,

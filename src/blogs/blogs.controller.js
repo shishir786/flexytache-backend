@@ -111,7 +111,7 @@ const deleteBlog = asyncHandler(async (req, res) => {
 // Get all blogs (Admin gets all, Public gets all published blogs)
 const getAllBlogs = asyncHandler(async (req, res) => {
   const blogs = await Blog.find({})
-    .populate("publishedBy", "fullname email")
+    .populate("publishedBy", "fullname email",)
     .sort({ publishedDate: -1 });
 
   return res

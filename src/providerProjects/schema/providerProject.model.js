@@ -36,6 +36,15 @@ const providerProjectSchema = new Schema(
       ref: "Provider",
       required: true,
     },
+    // Soft-delete and activity flag
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
