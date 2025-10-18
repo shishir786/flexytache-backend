@@ -176,12 +176,11 @@ const deleteProviderProject = asyncHandler(async (req, res) => {
     throw new apiError(400, "Invalid project ID format");
   }
 
-  // Soft-delete the project (set isActive=false and deletedAt)
-  const project = await ProviderProject.findOneAndUpdate(
-    { _id: id, provider: providerId },
-    { $set: { isActive: false, deletedAt: new Date() } },
-    { new: true }
-  );
+  // Permanently delete the project
+  const project = await ProviderProject.findOneAndDelete({
+    _id: id,
+    provider: providerId,
+  });
 
   if (!project) {
     throw new apiError(404, "Project not found or access denied");
@@ -216,40 +215,11 @@ const getProviderProjects = asyncHandler(async (req, res) => {
     resolvedProviderId = provider._id;
   }
 
-  const projects = await ProviderProject.find({
-    provider: resolvedProviderId,
-    isActive: true,
-  })
+  const projects = await ProviderProject.find({ provider: resolvedProviderId })
     .populate("serviceType", "name description")
     .populate("provider", "fullname email")
     .sort({ createdAt: -1 });
-
-  // If none found, try a permissive lookup (no isActive filter) to help diagnose
-  if (!projects || projects.length === 0) {
-    const anyProjects = await ProviderProject.find({
-      provider: resolvedProviderId,
-    })
-      .populate("serviceType", "name description")
-      .populate("provider", "fullname email")
-      .sort({ createdAt: -1 });
-
-    if (anyProjects && anyProjects.length > 0) {
-      // Log a warning to server logs so maintainers can inspect why projects are inactive
-      console.warn(
-        `Provider ${resolvedProviderId} has projects but none are active. Returning all projects for diagnosis.`
-      );
-
-      return res
-        .status(200)
-        .json(
-          new apiResponse(
-            200,
-            anyProjects,
-            "Provider projects retrieved (includes inactive projects)"
-          )
-        );
-    }
-  }
+  // No isActive filtering — return all provider projects
 
   return res
     .status(200)
@@ -265,8 +235,7 @@ const getProviderProject = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(id)) {
     throw new apiError(400, "Invalid project ID format");
   }
-
-  const project = await ProviderProject.findOne({ _id: id, isActive: true })
+  const project = await ProviderProject.findById(id)
     .populate("serviceType", "name description")
     .populate("provider", "fullname email");
 
