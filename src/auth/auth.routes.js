@@ -10,6 +10,7 @@ import {
   logout,
   refreshAccessToken,
   registerUser,
+  resendResetOTP,
   resetPassword,
   testEmail,
   upgradeToProvider,
@@ -23,12 +24,12 @@ router
   .route("/register")
   .post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser);
 
-
 router.route("/login").post(login);
 router.route("/refresh-token").post(refreshAccessToken);
 
 // Password reset routes (public)
 router.route("/forgot-password").post(forgotPassword);
+router.route("/resend-reset-otp").post(resendResetOTP);
 router.route("/verify-reset-otp").post(verifyResetOTP);
 router.route("/reset-password").post(resetPassword);
 

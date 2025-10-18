@@ -18,7 +18,7 @@ const getRecommendedProviders = asyncHandler(async (req, res) => {
   // Sort primarily by stats.completedBookings (descending), secondary by averageRating
   const providers = await Provider.find({})
     .select(
-      "fullname email avatar stats.averageRating stats.completedBookings averageRating totalReviews isVerified"
+      "fullname email avatar stats.averageRating stats.completedBookings hourlyPrice averageRating totalReviews isVerified"
     )
     .sort({ "stats.completedBookings": -1, averageRating: -1 })
     .limit(limit)
@@ -282,19 +282,17 @@ const getProviderFeatureVideosPublic = asyncHandler(async (req, res) => {
     throw new apiError(404, "Provider not found");
   }
 
-  return res
-    .status(200)
-    .json(
-      new apiResponse(
-        200,
-        {
-          providerId: provider._id,
-          fullname: provider.fullname,
-          featureVideos: provider.featureVideos || [],
-        },
-        "Provider feature videos retrieved successfully"
-      )
-    );
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        providerId: provider._id,
+        fullname: provider.fullname,
+        featureVideos: provider.featureVideos || [],
+      },
+      "Provider feature videos retrieved successfully"
+    )
+  );
 });
 
 const getProviderProfile = asyncHandler(async (req, res) => {

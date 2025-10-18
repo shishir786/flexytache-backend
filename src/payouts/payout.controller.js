@@ -720,6 +720,16 @@ const completePayment = asyncHandler(async (req, res) => {
     }
   );
 
+  // Update provider's total payouts (atomic increment)
+  try {
+    await Provider.findByIdAndUpdate(payoutRequest.providerId._id, {
+      $inc: { payouts: payoutRequest.requestedPoints },
+    });
+  } catch (err) {
+    console.error("Failed to update provider payouts tally:", err);
+    // Do not fail the request; log and continue
+  }
+
   res
     .status(200)
     .json(

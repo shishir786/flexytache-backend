@@ -5,6 +5,8 @@ import baseUserSchema from "./baseUser.model.js";
 // Provider-specific schema
 const providerSchema = new Schema({
   points: { type: Number, default: 0, min: 0 }, // Points balance (renamed from payouts)
+  // Total points paid out to the provider (sum of completed withdrawals)
+  payouts: { type: Number, default: 0, min: 0 },
   services: [{ type: Schema.Types.ObjectId, ref: "ProviderService" }],
 
   // Basic provider information

@@ -2651,6 +2651,66 @@ POST /api/v1/auth/forgot-password
 }
 ```
 
+
+### API 1: Request Password Resend OTP
+
+POST /api/v1/auth/resend-reset-otp
+
+**Request Body:**
+
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response (Success):**
+
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "email": "user@example.com",
+    "expiresIn": "10 minutes",
+    "message": "OTP sent successfully"
+  },
+  "message": "Password reset OTP sent to your email",
+  "success": true
+}
+```
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response (Success):**
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "email": "user@example.com"
+  },
+  "message": "Password reset OTP resent successfully",
+  "success": true
+}
+```
+
+**Response (Success):**
+
+```json
+{
+  "statusCode": 200,
+  "data": {
+    "email": "user@example.com",
+    "expiresIn": "10 minutes",
+    "message": "OTP sent successfully"
+  },
+  "message": "Password reset OTP sent to your email",
+  "success": true
+}
+```
+
 **Response (Rate Limited):**
 
 ```json
