@@ -42,19 +42,19 @@ const currentUser = asyncHandler(async (req, res) => {
 });
 
 const updateUser = asyncHandler(async (req, res) => {
-  const { firstName, lastName, email, mobile } = req.body;
+  const { firstName, lastName, mobile, location } = req.body;
 
-  if (!(firstName || lastName || email || mobile)) {
+  if (!(firstName || lastName || mobile || location)) {
     throw new apiError(
       400,
-      "Please provide firstName, lastName, email or mobile"
+      "Please provide at least one of: firstName, lastName, mobile or location"
     );
   }
 
   // Build update object
   const updateData = {};
-  if (email) updateData.email = email;
   if (mobile) updateData.mobile = mobile;
+  if (location) updateData.location = location; // allow nested location object
 
   // Combine firstName and lastName if provided
   if (firstName || lastName) {
@@ -72,7 +72,7 @@ const updateUser = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(
     req.user?._id,
     { $set: updateData },
-    { new: true }
+    { new: true, runValidators: true }
   ).select("-password -refreshToken");
 
   // Format response with firstName and lastName
@@ -81,6 +81,77 @@ const updateUser = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new apiResponse(200, formattedUser, "User updated successfully"));
+});
+
+// Provider self-update (authenticated providers)
+const updateProvider = asyncHandler(async (req, res) => {
+  // Only providers may use this route
+  if (req.user?.role !== "provider") {
+    throw new apiError(
+      403,
+      "Only providers can update provider profile via this endpoint"
+    );
+  }
+
+  const {
+    firstName,
+    lastName,
+    mobile,
+    location,
+    hourlyPrice,
+    description,
+    serviceRadius,
+  } = req.body;
+
+  if (
+    !(
+      firstName ||
+      lastName ||
+      mobile ||
+      location ||
+      hourlyPrice ||
+      description ||
+      serviceRadius
+    )
+  ) {
+    throw new apiError(400, "Please provide at least one field to update");
+  }
+
+  const updateData = {};
+  if (mobile) updateData.mobile = mobile;
+  if (location) updateData.location = location;
+  if (hourlyPrice !== undefined) updateData.hourlyPrice = hourlyPrice;
+  if (description) updateData.description = description;
+  if (serviceRadius !== undefined) updateData.serviceRadius = serviceRadius;
+
+  // Combine names if provided
+  if (firstName || lastName) {
+    const currentProvider = await Provider.findById(req.user._id);
+    if (!currentProvider) throw new apiError(404, "Provider not found");
+
+    const currentFirstName = currentProvider.fullname.split(" ")[0] || "";
+    const currentLastName =
+      currentProvider.fullname.split(" ").slice(1).join(" ") || "";
+
+    const newFirstName = firstName || currentFirstName;
+    const newLastName = lastName || currentLastName;
+    updateData.fullname = combineNames(newFirstName, newLastName);
+  }
+
+  const updatedProvider = await Provider.findByIdAndUpdate(
+    req.user._id,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  ).select("-password -refreshToken");
+
+  if (!updatedProvider) {
+    throw new apiError(404, "Provider not found");
+  }
+
+  const formatted = formatUserForResponse(updatedProvider);
+  return res
+    .status(200)
+    .json(new apiResponse(200, formatted, "Provider updated successfully"));
 });
 
 const updateAvatar = asyncHandler(async (req, res) => {
@@ -680,6 +751,7 @@ export {
   getRecommendedProviders,
   getUserById,
   updateAvatar,
+  updateProvider,
   updateProviderById,
   updateUser,
   updateUserById,

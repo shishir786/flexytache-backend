@@ -32,16 +32,6 @@ const bookingSchema = new Schema(
         required: false,
         trim: true,
       },
-      coordinates: {
-        latitude: {
-          type: Number,
-          required: false, // Optional for map integration
-        },
-        longitude: {
-          type: Number,
-          required: false, // Optional for map integration
-        },
-      },
     },
     details: {
       type: String,

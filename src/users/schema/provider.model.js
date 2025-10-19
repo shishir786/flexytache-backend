@@ -17,12 +17,8 @@ const providerSchema = new Schema({
     city: { type: String },
     state: { type: String },
     zipCode: { type: String },
-    coordinates: {
-      latitude: { type: Number },
-      longitude: { type: Number },
-    },
   },
-  serviceRadius: { type: Number, default: 50 }, // How far they will travel (in miles/km)
+  serviceRadius: { type: Number, default: 50 }, // How far they will travel (in km)
 
   // Provider status & verification
   isVerified: { type: Boolean, default: false },

@@ -6,6 +6,12 @@ import baseUserSchema from "./baseUser.model.js";
 const userSchema = new Schema({
   points: { type: Number, default: 0, min: 0 }, // Points balance (renamed from wallet)
   bookings: [{ type: Schema.Types.ObjectId, ref: "Booking" }],
+  location: {
+    address: { type: String },
+    city: { type: String },
+    state: { type: String },
+    zipCode: { type: String },
+  },
 });
 
 // Instance methods for points management

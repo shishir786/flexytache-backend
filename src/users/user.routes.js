@@ -23,6 +23,7 @@ import {
   getRecommendedProviders,
   getUserById,
   updateAvatar,
+  updateProvider,
   updateProviderById,
   updateUser,
   updateUserById,
@@ -49,6 +50,7 @@ router.use(verifyJWT); // Apply authentication middleware for user routes
 // User profile management
 router.route("/current-user").get(currentUser);
 router.route("/update-user").patch(updateUser);
+router.route("/update-provider").patch(updateProvider);
 router.route("/update-avatar").patch(upload.single("avatar"), updateAvatar);
 router.route("/delete-user").delete(deleteUser);
 

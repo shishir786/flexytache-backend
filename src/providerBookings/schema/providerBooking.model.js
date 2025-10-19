@@ -69,10 +69,6 @@ const providerBookingSchema = new Schema(
         required: false,
         trim: true,
       },
-      coordinates: {
-        latitude: Number,
-        longitude: Number,
-      },
     },
 
     // Booking details from user

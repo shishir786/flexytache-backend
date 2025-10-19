@@ -11,7 +11,7 @@ import { Booking } from "./schema/booking.model.js";
 
 // Create a new booking
 const createBooking = asyncHandler(async (req, res) => {
-  const { serviceId } = req.params; 
+  const { serviceId } = req.params;
   const { bookingDate, address, apartmentNumber, details, couponId } =
     req.body || {};
 
@@ -99,10 +99,6 @@ const createBooking = asyncHandler(async (req, res) => {
   const locationData = {
     address: address.trim(),
     apartmentNumber: apartmentNumber?.trim() || "",
-    coordinates: {
-      latitude: undefined,
-      longitude: undefined,
-    },
   };
 
   // Create the user booking

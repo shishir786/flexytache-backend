@@ -160,26 +160,34 @@ const upgradeToProvider = asyncHandler(async (req, res) => {
     city,
     state,
     address,
+    location, // new preferred nested location object
   } = req.body;
 
-  if (!description || !zipCode || !hourlyPrice) {
+  // Backwards-compatible validation: accept either a nested `location.zipCode` or legacy `zipCode` field
+  const zip = (location && location.zipCode) || zipCode;
+
+  if (!description || !zip || !hourlyPrice) {
     throw new apiError(
       400,
-      "Description, zipCode, and hourlyPrice are required"
+      "Description, zipCode (or location.zipCode), and hourlyPrice are required"
     );
   }
 
-  // Parse location data
-  const locationData = {
-    zipCode,
-    city: city || "",
-    state: state || "",
-    address: address || "",
-    coordinates: {
-      latitude: null,
-      longitude: null,
-    },
-  };
+  // Build locationData preferring the nested `location` object when provided
+  const locationData =
+    location && typeof location === "object"
+      ? {
+          zipCode: location.zipCode,
+          city: location.city || "",
+          state: location.state || "",
+          address: location.address || "",
+        }
+      : {
+          zipCode,
+          city: city || "",
+          state: state || "",
+          address: address || "",
+        };
 
   // Use transaction to ensure data consistency
   const session = await mongoose.startSession();
