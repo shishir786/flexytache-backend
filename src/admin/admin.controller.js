@@ -263,7 +263,7 @@ const getAdminById = asyncHandler(async (req, res) => {
 // Update Admin (Super Admin only)
 const updateAdmin = asyncHandler(async (req, res) => {
   const { adminId } = req.params;
-  const { fullname, adminLevel, permissions, managedSections } = req.body;
+  const { fullname, adminLevel } = req.body;
 
   const admin = await Admin.findById(adminId);
   if (!admin) {
@@ -273,8 +273,6 @@ const updateAdmin = asyncHandler(async (req, res) => {
   // Update fields if provided
   if (fullname) admin.fullname = fullname;
   if (adminLevel) admin.adminLevel = adminLevel;
-  if (permissions) admin.permissions = permissions;
-  if (managedSections) admin.managedSections = managedSections;
 
   // Handle profile image upload
   if (req.files?.profileImage?.[0]) {
