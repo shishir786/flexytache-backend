@@ -1,26 +1,24 @@
-
-import Report from './schema/report.schema.js';
-import AdminNotification from '../notifications/schema/adminNotification.model.js';
-import { User } from '../users/schema/user.model.js';
-import { Provider } from '../users/schema/provider.model.js';
-import { Admin } from '../admin/schema/admin.model.js';
-import asyncHandler from '../utility/async-handler.js';
-import apiError from '../utility/api-error.js';
-import apiResponse from '../utility/api-response.js';
-import EmailService from '../utility/email-service.js';
-import { saveToLocal } from '../utility/local-storage.js';
+import { Admin } from "../admin/schema/admin.model.js";
+import AdminNotification from "../notifications/schema/adminNotification.model.js";
+import { Provider } from "../users/schema/provider.model.js";
+import apiError from "../utility/api-error.js";
+import apiResponse from "../utility/api-response.js";
+import asyncHandler from "../utility/async-handler.js";
+import EmailService from "../utility/email-service.js";
+import { saveToLocal } from "../utility/local-storage.js";
+import Report from "./schema/report.schema.js";
 
 const createReport = asyncHandler(async (req, res) => {
   const { providerId, reason } = req.body;
   const reporterId = req.user._id;
 
   if (!providerId || !reason) {
-    throw new apiError(400, 'Provider ID and reason are required');
+    throw new apiError(400, "Provider ID and reason are required");
   }
 
   const provider = await Provider.findById(providerId);
   if (!provider) {
-    throw new apiError(404, 'Provider not found');
+    throw new apiError(404, "Provider not found");
   }
 
   const reportData = {
@@ -49,20 +47,28 @@ const createReport = asyncHandler(async (req, res) => {
     );
   });
 
-  res.status(201).json(new apiResponse(201, report, 'Report submitted successfully'));
+  res
+    .status(201)
+    .json(new apiResponse(201, report, "Report submitted successfully"));
 });
 
 const getAllReports = asyncHandler(async (req, res) => {
-  const reports = await Report.find().populate('reporter', 'fullname email').populate('provider', 'fullname email');
+  const reports = await Report.find()
+    .populate("reporter", "fullname email")
+    .populate("provider", "fullname email")
+    .sort({ createdAt: -1 }); // newest first
+
   res.status(200).json(new apiResponse(200, reports));
 });
 
 const getReportById = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const report = await Report.findById(id).populate('reporter', 'fullname email').populate('provider', 'fullname email');
+  const report = await Report.findById(id)
+    .populate("reporter", "fullname email")
+    .populate("provider", "fullname email");
 
   if (!report) {
-    throw new apiError(404, 'Report not found');
+    throw new apiError(404, "Report not found");
   }
 
   res.status(200).json(new apiResponse(200, report));
@@ -70,19 +76,27 @@ const getReportById = asyncHandler(async (req, res) => {
 
 const resolveReport = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { notes, resolutionType, penalty, sendEmailToUser, sendEmailToProvider } = req.body;
+  const {
+    notes,
+    resolutionType,
+    penalty,
+    sendEmailToUser,
+    sendEmailToProvider,
+  } = req.body;
 
   if (!notes || !resolutionType) {
-    throw new apiError(400, 'Notes and resolution type are required');
+    throw new apiError(400, "Notes and resolution type are required");
   }
 
-  const report = await Report.findById(id).populate('reporter').populate('provider');
+  const report = await Report.findById(id)
+    .populate("reporter")
+    .populate("provider");
 
   if (!report) {
-    throw new apiError(404, 'Report not found');
+    throw new apiError(404, "Report not found");
   }
 
-  report.status = 'resolved';
+  report.status = "resolved";
   report.resolution = {
     notes,
     resolutionType,
@@ -96,7 +110,7 @@ const resolveReport = asyncHandler(async (req, res) => {
         <h3 style="color: #333;">Resolution Details</h3>
         <p><strong>Resolution Notes:</strong> ${notes}</p>
         <p><strong>Resolution Type:</strong> ${resolutionType}</p>
-        ${penalty ? `<p><strong>Penalty/Action Taken:</strong> ${penalty}</p>` : ''}
+        ${penalty ? `<p><strong>Penalty/Action Taken:</strong> ${penalty}</p>` : ""}
     </div>
   `;
 
@@ -110,7 +124,7 @@ const resolveReport = asyncHandler(async (req, res) => {
     `;
     await EmailService.sendReportResolutionEmail(
       report.reporter.email,
-      'Your Report Has Been Resolved',
+      "Your Report Has Been Resolved",
       userEmailBody
     );
   }
@@ -125,17 +139,14 @@ const resolveReport = asyncHandler(async (req, res) => {
     `;
     await EmailService.sendReportResolutionEmail(
       report.provider.email,
-      'A Report Against You Has Been Resolved',
+      "A Report Against You Has Been Resolved",
       providerEmailBody
     );
   }
 
-  res.status(200).json(new apiResponse(200, report, 'Report resolved successfully'));
+  res
+    .status(200)
+    .json(new apiResponse(200, report, "Report resolved successfully"));
 });
 
-export {
-  createReport,
-  getAllReports,
-  getReportById,
-  resolveReport,
-};
+export { createReport, getAllReports, getReportById, resolveReport };
