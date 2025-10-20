@@ -32,6 +32,23 @@ const adminSchema = new Schema(
       type: String,
       default: "", // Local image URL or empty string
     },
+    contactNumber: {
+      type: String,
+      trim: true,
+      default: "",
+      validate: {
+        validator: function (v) {
+          // Allow empty value (optional field)
+          if (!v) return true;
+          // French mobile number validation (same as baseUser)
+          const frenchMobileRegex =
+            /^(?:\+33[\s\-]?[67]|0[67])(?:[\s\-]?\d{2}){4}$/;
+          return frenchMobileRegex.test(v);
+        },
+        message:
+          "Contact number must be a valid French mobile number (06/07 or +33 6/7 format)",
+      },
+    },
     permissions: {
       type: [String],
       default: [], // Will be auto-set based on adminLevel

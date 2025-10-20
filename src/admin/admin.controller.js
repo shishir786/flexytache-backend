@@ -10,7 +10,7 @@ import { Admin } from "./schema/admin.model.js";
 
 // Create Admin (Super Admin only)
 const createAdmin = asyncHandler(async (req, res) => {
-  const { fullname, email, password, adminLevel } = req.body;
+  const { fullname, email, password, adminLevel, contactNumber } = req.body;
 
   if (!fullname || !email || !password || !adminLevel) {
     throw new apiError(
@@ -49,6 +49,7 @@ const createAdmin = asyncHandler(async (req, res) => {
     email,
     password,
     profileImage: profileImageUrl,
+    contactNumber,
     adminLevel, // Permissions and managedSections will be auto-assigned
   });
 
@@ -159,7 +160,7 @@ const getCurrentAdmin = asyncHandler(async (req, res) => {
 
 // Update Admin Profile
 const updateAdminProfile = asyncHandler(async (req, res) => {
-  const { fullname } = req.body;
+  const { fullname, contactNumber } = req.body;
 
   const admin = await Admin.findById(req.admin._id);
   if (!admin) {
@@ -169,6 +170,11 @@ const updateAdminProfile = asyncHandler(async (req, res) => {
   // Update fullname if provided
   if (fullname) {
     admin.fullname = fullname;
+  }
+
+  // Update contact number if provided (optional)
+  if (contactNumber !== undefined) {
+    admin.contactNumber = contactNumber;
   }
 
   // Handle profile image upload
@@ -263,7 +269,7 @@ const getAdminById = asyncHandler(async (req, res) => {
 // Update Admin (Super Admin only)
 const updateAdmin = asyncHandler(async (req, res) => {
   const { adminId } = req.params;
-  const { fullname, adminLevel } = req.body;
+  const { fullname, adminLevel, contactNumber } = req.body;
 
   const admin = await Admin.findById(adminId);
   if (!admin) {
@@ -273,6 +279,7 @@ const updateAdmin = asyncHandler(async (req, res) => {
   // Update fields if provided
   if (fullname) admin.fullname = fullname;
   if (adminLevel) admin.adminLevel = adminLevel;
+  if (contactNumber !== undefined) admin.contactNumber = contactNumber;
 
   // Handle profile image upload
   if (req.files?.profileImage?.[0]) {
