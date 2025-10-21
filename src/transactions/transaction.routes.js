@@ -159,4 +159,23 @@ router.route("/me").get(verifyJWT, async (req, res, next) => {
   }
 });
 
+// Invoice download for a specific transaction (authenticated user)
+
+// Admin-only invoice download
+router
+  .route("/admin/:id/invoice")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("view_analytics", "manage_payments"),
+    async (req, res, next) => {
+      try {
+        await (
+          await import("./transaction.controller.js")
+        ).getTransactionInvoice(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
 export default router;

@@ -482,6 +482,22 @@ class TransactionService {
   }
 
   /**
+   * Get single transaction by id with optional population
+   */
+  static async getTransactionById(id, options = { populate: true }) {
+    let query = Transaction.findById(id);
+    if (options.populate) {
+      query = query
+        .populate("userId", "fullname email avatar")
+        .populate("processedBy", "fullname email")
+        .populate("payoutDetails.payoutId")
+        .populate("subscriptionDetails.subscriptionId");
+    }
+    const txn = await query.lean();
+    return txn;
+  }
+
+  /**
    * Get transactions by type
    * @param {string} type - Transaction type
    * @param {Object} options - Query options

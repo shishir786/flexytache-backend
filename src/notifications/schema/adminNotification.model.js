@@ -143,7 +143,14 @@ adminNotificationSchema.statics.createReportNotification = function (
     adminId,
     type: "report_submitted",
     title: "New Report Submitted",
-    message: `New report submitted by ${reporter.name} against ${provider.name}`,
+    // Use fullname when available, fall back to name, then email, then id
+    message: `New report submitted by ${
+      (reporter && (reporter.fullname || reporter.name || reporter.email)) ||
+      reporter
+    } against ${
+      (provider && (provider.fullname || provider.name || provider.email)) ||
+      provider
+    }`,
     relatedData: {
       reportId: report._id,
       userId: reporter._id,

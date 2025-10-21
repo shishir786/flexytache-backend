@@ -76,6 +76,42 @@ router
     requireAnyPermission("manage_users", "view_users"),
     getAllUsers
   );
+
+// User join ratio per month for a given year (admin only)
+router
+  .route("/admin/users/ratio")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    async (req, res, next) => {
+      try {
+        await (
+          await import("./user.controller.js")
+        ).getUserJoinRatio(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+// Admin: get total users and providers
+router
+  .route("/admin/users/counts")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("manage_users", "view_users"),
+    async (req, res, next) => {
+      try {
+        await (
+          await import("./user.controller.js")
+        ).getUserAndProviderCounts(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+// Specific user operations (by id) - must come after literal routes above
 router
   .route("/admin/users/:userId")
   .get(

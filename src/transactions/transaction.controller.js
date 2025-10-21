@@ -1,3 +1,4 @@
+import PDFDocument from "pdfkit";
 import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
@@ -33,6 +34,180 @@ const getMyTransactions = asyncHandler(async (req, res) => {
   res
     .status(200)
     .json(new apiResponse(200, result, "Transactions retrieved successfully"));
+});
+
+// Generate a professional PDF invoice for a transaction and stream it
+const getTransactionInvoice = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!id) throw new apiError(400, "Transaction id is required");
+
+  const txn = await TransactionService.getTransactionById(id, {
+    populate: true,
+  });
+
+  if (!txn) throw new apiError(404, "Transaction not found");
+
+  // Admin-only: ensure requester is admin and is allowed to access this invoice
+  if (!req.admin || !req.admin._id) {
+    throw new apiError(401, "Admin not authenticated");
+  }
+
+  // Build invoice data with safe fallbacks
+  const invoiceNumber = txn.transactionId || `TXN-${txn._id}`;
+  const issuedAt = txn.completedAt || txn.createdAt || new Date();
+  const payer = txn.userId || {}; // populated user/provider
+  const processedBy = txn.processedBy || {};
+
+  // Create PDF document
+  const doc = new PDFDocument({ size: "A4", margin: 40 });
+
+  // Set headers to stream PDF
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename=invoice_${invoiceNumber}.pdf`
+  );
+
+  // Pipe PDF to response
+  doc.pipe(res);
+
+  // Header (brand)
+  doc
+    .fontSize(18)
+    .text("Flexytâche", { align: "left", continued: false })
+    .moveDown(0.5);
+
+  doc.fontSize(10).text(`Invoice #: ${invoiceNumber}`);
+  doc.text(`Date: ${new Date(issuedAt).toLocaleString()}`);
+  doc.text(`Status: ${txn.status}`);
+  doc.moveDown(1);
+
+  // Payer and provider info
+  doc.fontSize(12).text("Billed To:");
+  doc
+    .fontSize(10)
+    .text(
+      payer.fullname || payer.name || payer.email || payer._id || "Unknown"
+    );
+  if (payer.email) doc.text(payer.email);
+  doc.moveDown(0.5);
+
+  doc.fontSize(12).text("Processed By:");
+  doc
+    .fontSize(10)
+    .text(
+      processedBy.fullname ||
+        processedBy.name ||
+        processedBy.email ||
+        "Platform"
+    );
+  doc.moveDown(0.5);
+
+  // Authorization: allow only the admin who processed this transaction or a super_admin
+  const requestingAdminId = String(req.admin._id);
+  const processorId =
+    txn.processedBy && (txn.processedBy._id || txn.processedBy);
+  if (
+    !(
+      req.admin.adminLevel === "super_admin" ||
+      String(processorId) === requestingAdminId
+    )
+  ) {
+    throw new apiError(
+      403,
+      "Forbidden: invoice available only to the admin who processed this transaction"
+    );
+  }
+  doc.moveDown(1);
+
+  // Transaction summary table-like layout
+  doc.fontSize(12).text("Transaction Details", { underline: true });
+  doc.moveDown(0.5);
+
+  const itemLines = [];
+
+  // Add description + details depending on type
+  if (txn.type === "points_purchase") {
+    const pts = txn.pointsDetails || {};
+    itemLines.push({
+      label: "Points Purchased",
+      value: `${pts.pointsPurchased || 0}`,
+    });
+    itemLines.push({
+      label: "Points Rate (EUR)",
+      value: `${pts.pointsRate || 0}`,
+    });
+  } else if (txn.type === "subscription_payment") {
+    const sub = txn.subscriptionDetails || {};
+    itemLines.push({
+      label: "Subscription Plan",
+      value: `${sub.planType || "-"}`,
+    });
+    itemLines.push({
+      label: "Duration (days)",
+      value: `${sub.duration || "-"}`,
+    });
+  } else if (txn.type === "provider_earnings") {
+    const pd = txn.providerDetails || {};
+    itemLines.push({
+      label: "Points Earned",
+      value: `${pd.pointsEarned || 0}`,
+    });
+  } else if (txn.type === "payout") {
+    const pd = txn.payoutDetails || {};
+    itemLines.push({
+      label: "Requested Points",
+      value: `${pd.requestedPoints || 0}`,
+    });
+    itemLines.push({
+      label: "Amount (EUR)",
+      value: `€${(pd.amountInEuros || txn.amount || 0).toFixed(2)}`,
+    });
+    itemLines.push({
+      label: "Point to EUR Rate",
+      value: `${pd.pointToEuroRate || "-"}`,
+    });
+  }
+
+  // Common fields
+  itemLines.push({ label: "Payment Method", value: txn.paymentMethod || "-" });
+  itemLines.push({ label: "Transaction Type", value: txn.type });
+  itemLines.push({ label: "Description", value: txn.description || "-" });
+
+  // Render lines
+  const labelWidth = 200;
+  itemLines.forEach((l) => {
+    doc.fontSize(10).text(l.label, { continued: true, width: labelWidth });
+    doc.text(String(l.value));
+  });
+
+  doc.moveDown(1);
+
+  // Amount breakdown
+  doc.fontSize(12).text("Amount Summary", { underline: true });
+  doc.moveDown(0.5);
+  const gateway =
+    (txn.paymentGatewayData && txn.paymentGatewayData.gatewayFee) || 0;
+  const net =
+    (txn.paymentGatewayData && txn.paymentGatewayData.netAmount) ||
+    txn.amount ||
+    0;
+
+  doc.fontSize(10).text(`Subtotal: €${(txn.amount || 0).toFixed(2)}`);
+  doc.text(`Gateway Fee: €${gateway.toFixed(2)}`);
+  doc.text(`Net Amount: €${net.toFixed(2)}`);
+
+  doc.moveDown(2);
+
+  // Footer
+  doc
+    .fontSize(9)
+    .fillColor("gray")
+    .text("This is a system generated invoice from DalilaRehan.", {
+      align: "center",
+    });
+
+  doc.end();
 });
 
 // =======================================================
@@ -423,6 +598,8 @@ export {
   getRevenueComparison,
   getTopRevenueUsers,
   getTransactionDashboard,
+  // invoice
+  getTransactionInvoice,
   getTransactionsByType,
   getTransactionStatistics,
   getUserTransactionHistory,

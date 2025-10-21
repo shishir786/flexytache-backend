@@ -397,6 +397,78 @@ const getProviderProfile = asyncHandler(async (req, res) => {
     );
 });
 
+// Admin: Get user join counts per month for a given year
+const getUserJoinRatio = asyncHandler(async (req, res) => {
+  // Admin-only endpoint assumed to be protected by verifyAdminJWT in routes
+  const year = parseInt(req.query.year || new Date().getFullYear());
+
+  if (isNaN(year) || year < 2000 || year > 2100) {
+    throw new apiError(400, "Invalid year parameter");
+  }
+
+  // Build start and end date for the year
+  const start = new Date(year, 0, 1);
+  const end = new Date(year + 1, 0, 1);
+
+  // Aggregate users createdAt by month
+  const results = await User.aggregate([
+    { $match: { createdAt: { $gte: start, $lt: end } } },
+    {
+      $group: {
+        _id: { $month: "$createdAt" },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  // Convert to month-array (1..12)
+  const months = Array.from({ length: 12 }, (_, i) => ({
+    month: i + 1,
+    monthName: [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ][i],
+    count: 0,
+  }));
+
+  results.forEach((r) => {
+    const idx = r._id - 1;
+    if (months[idx]) months[idx].count = r.count;
+  });
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, { year, monthly: months }, "User join ratio"));
+});
+
+// Admin: return total counts for users and providers
+const getUserAndProviderCounts = asyncHandler(async (req, res) => {
+  // Only admin routes call this; route is protected by verifyAdminJWT
+  const totalUsers = await User.countDocuments({});
+  const totalProviders = await Provider.countDocuments({});
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        { totalUsers, totalProviders },
+        "User and provider counts retrieved"
+      )
+    );
+});
+
 const getOwnProviderProfile = asyncHandler(async (req, res) => {
   // Get provider profile for the authenticated user
   const provider = await Provider.findById(req.user._id)
@@ -749,7 +821,9 @@ export {
   getProviderFeatureVideosPublic,
   getProviderProfile,
   getRecommendedProviders,
+  getUserAndProviderCounts,
   getUserById,
+  getUserJoinRatio,
   updateAvatar,
   updateProvider,
   updateProviderById,
