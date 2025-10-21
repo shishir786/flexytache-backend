@@ -1,9 +1,15 @@
+import fs from "fs";
 import multer from "multer";
 import path from "path";
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, "./public/temp");
+    // Ensure temp directory exists (use absolute path to avoid cwd issues)
+    const tempDir = path.join(process.cwd(), "public", "temp");
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+    cb(null, tempDir);
   },
   filename: function (req, file, cb) {
     // Generate unique filename to avoid conflicts

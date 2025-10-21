@@ -224,19 +224,40 @@ const changeAdminPassword = asyncHandler(async (req, res) => {
 
 // Get All Admins (Super Admin only)
 const getAllAdmins = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 10, adminLevel, isActive } = req.query;
+  // Accept pagination and filters
+  const rawPage = req.query.page ?? "1";
+  const rawLimit = req.query.limit ?? "10";
+  const adminLevel = req.query.adminLevel;
+  const isActive = req.query.isActive;
+  // Accept either `q` or `search` as the query parameter for searching
+  const qRaw = req.query.q ?? req.query.search ?? "";
+  const q = qRaw ? String(qRaw).trim() : "";
+
+  const page = Math.max(1, parseInt(rawPage, 10) || 1);
+  const limit = Math.max(1, Math.min(100, parseInt(rawLimit, 10) || 10));
 
   const filter = {};
   if (adminLevel) filter.adminLevel = adminLevel;
   if (isActive !== undefined) filter.isActive = isActive === "true";
 
-  const admins = await Admin.find(filter)
-    .select("-password -refreshToken")
-    .limit(limit * 1)
-    .skip((page - 1) * limit)
-    .sort({ createdAt: -1 });
+  // If a search query is provided, search fullname, email or contactNumber (case-insensitive)
+  if (q) {
+    const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    filter.$or = [
+      { fullname: { $regex: regex } },
+      { email: { $regex: regex } },
+      { contactNumber: { $regex: regex } },
+    ];
+  }
 
-  const totalAdmins = await Admin.countDocuments(filter);
+  const [admins, totalAdmins] = await Promise.all([
+    Admin.find(filter)
+      .select("-password -refreshToken")
+      .limit(limit)
+      .skip((page - 1) * limit)
+      .sort({ createdAt: -1 }),
+    Admin.countDocuments(filter),
+  ]);
 
   return res.status(200).json(
     new apiResponse(
