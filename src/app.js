@@ -22,6 +22,8 @@ app.use(
   express.static(path.join(process.cwd(), "public", "images"))
 );
 
+// (No /api/v1/photos route) Images are exposed via /api/v1/images
+
 app.use(cookieParser());
 
 // todo: routes
