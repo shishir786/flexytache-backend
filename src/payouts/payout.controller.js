@@ -725,6 +725,25 @@ const completePayment = asyncHandler(async (req, res) => {
     await Provider.findByIdAndUpdate(payoutRequest.providerId._id, {
       $inc: { payouts: payoutRequest.requestedPoints },
     });
+    // Create a payout transaction record
+    try {
+      const TransactionService = (
+        await import("../transactions/transaction.service.js")
+      ).default;
+      await TransactionService.createPayoutTransaction({
+        providerId: payoutRequest.providerId._id,
+        amountInEuros: payoutRequest.amountInEuros,
+        requestedPoints: payoutRequest.requestedPoints,
+        pointToEuroRate: payoutRequest.pointToEuroRate,
+        payoutId: payoutRequest._id,
+        adminId: req.admin?._id || null,
+        description: `Payout processed for ${payoutRequest.requestedPoints} points`,
+        status: "completed",
+        completedAt: payoutRequest.completedDate || new Date(),
+      });
+    } catch (txErr) {
+      console.error("Failed to record payout transaction:", txErr);
+    }
   } catch (err) {
     console.error("Failed to update provider payouts tally:", err);
     // Do not fail the request; log and continue

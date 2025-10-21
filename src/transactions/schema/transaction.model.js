@@ -16,7 +16,14 @@ const transactionSchema = new mongoose.Schema(
     type: {
       type: String,
       required: true,
-      enum: ["points_purchase", "subscription_payment", "refund", "fee"],
+      enum: [
+        "points_purchase",
+        "subscription_payment",
+        "refund",
+        "fee",
+        "provider_earnings",
+        "payout",
+      ],
       index: true,
     },
 
@@ -91,6 +98,26 @@ const transactionSchema = new mongoose.Schema(
         type: Number,
         min: 0,
       },
+    },
+
+    // Provider earnings details (points credited to provider when a service completes)
+    providerDetails: {
+      pointsEarned: { type: Number, min: 0 },
+      previousBalance: { type: Number, min: 0 },
+      newBalance: { type: Number, min: 0 },
+      bookingId: { type: mongoose.Schema.Types.ObjectId, ref: "Booking" },
+      providerBookingId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "ProviderBooking",
+      },
+    },
+
+    // Payout / withdrawal specific details
+    payoutDetails: {
+      requestedPoints: { type: Number, min: 0 },
+      amountInEuros: { type: Number, min: 0 },
+      pointToEuroRate: { type: Number, min: 0 },
+      payoutId: { type: mongoose.Schema.Types.ObjectId, ref: "Payout" },
     },
 
     // Subscription payment specific details

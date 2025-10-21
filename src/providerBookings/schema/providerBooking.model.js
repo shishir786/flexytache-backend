@@ -447,6 +447,28 @@ providerBookingSchema.methods.transferPoints = async function () {
     // Save the booking state first
     await this.save();
 
+    // Record transaction for provider earnings
+    try {
+      const TransactionService = (
+        await import("../../transactions/transaction.service.js")
+      ).default;
+      await TransactionService.createProviderEarningsTransaction({
+        providerId: provider._id,
+        amount: 0,
+        pointsEarned: providerAmount,
+        previousBalance: provider.points - providerAmount,
+        newBalance: provider.points,
+        bookingId: this.bookingId,
+        providerBookingId: this._id,
+        description: `Earnings for booking ${this.bookingId}`,
+        status: "completed",
+        completedAt: new Date(),
+      });
+    } catch (err) {
+      console.error("Failed to create provider earnings transaction:", err);
+      // non-fatal
+    }
+
     // Increment the completedJobs counter on the service.
     // Use the ProviderService model directly to avoid circular controller imports.
     try {

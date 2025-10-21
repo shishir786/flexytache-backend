@@ -3,6 +3,7 @@ import {
   requireAnyPermission,
   verifyAdminJWT,
 } from "../middlewares/adminAuth.middleware.js";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
 import {
   getAllTransactions,
   getMonthlyRevenue,
@@ -145,5 +146,17 @@ router
     requireAnyPermission("view_analytics", "manage_payments"),
     getUserTransactionHistory
   );
+
+// Authenticated user routes - get own transactions
+router.route("/me").get(verifyJWT, async (req, res, next) => {
+  // Delegate to controller
+  try {
+    await (
+      await import("./transaction.controller.js")
+    ).getMyTransactions(req, res, next);
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;

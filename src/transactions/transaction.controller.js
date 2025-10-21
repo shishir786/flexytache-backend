@@ -3,10 +3,41 @@ import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import TransactionService from "./transaction.service.js";
 
+// Get current authenticated user's transactions (user or provider)
+const getMyTransactions = asyncHandler(async (req, res) => {
+  if (!req.user || !req.user._id) {
+    throw new apiError(401, "User not authenticated");
+  }
+
+  const {
+    page = 1,
+    limit = 20,
+    type,
+    status,
+    sortBy = "createdAt",
+    sortOrder = "desc",
+  } = req.query;
+
+  const options = {
+    page: parseInt(page),
+    limit: parseInt(limit),
+    sortBy,
+    sortOrder,
+    populate: true,
+  };
+
+  // userId is the authenticated user's id; userType is determined from role
+  const userId = req.user._id;
+  const result = await TransactionService.getUserTransactions(userId, options);
+
+  res
+    .status(200)
+    .json(new apiResponse(200, result, "Transactions retrieved successfully"));
+});
+
 // =======================================================
 // ADMIN TRANSACTION ANALYTICS (GET ONLY)
 // =======================================================
-
 
 const getAllTransactions = asyncHandler(async (req, res) => {
   const {
@@ -54,7 +85,6 @@ const getAllTransactions = asyncHandler(async (req, res) => {
     .json(new apiResponse(200, result, "Transactions retrieved successfully"));
 });
 
-
 const getTransactionStatistics = asyncHandler(async (req, res) => {
   const { period = "30" } = req.query;
 
@@ -72,7 +102,6 @@ const getTransactionStatistics = asyncHandler(async (req, res) => {
       )
     );
 });
-
 
 const getMonthlyRevenue = asyncHandler(async (req, res) => {
   const { year = new Date().getFullYear() } = req.query;
@@ -97,7 +126,6 @@ const getMonthlyRevenue = asyncHandler(async (req, res) => {
     );
 });
 
-
 const getYearlyRevenueSummary = asyncHandler(async (req, res) => {
   const { startYear = 2020, endYear = new Date().getFullYear() } = req.query;
 
@@ -117,7 +145,6 @@ const getYearlyRevenueSummary = asyncHandler(async (req, res) => {
     );
 });
 
-
 const getTransactionsByType = asyncHandler(async (req, res) => {
   const { type } = req.params;
   const {
@@ -133,6 +160,8 @@ const getTransactionsByType = asyncHandler(async (req, res) => {
     "subscription_payment",
     "refund",
     "fee",
+    "provider_earnings",
+    "payout",
   ];
   if (!validTypes.includes(type)) {
     throw new apiError(
@@ -161,7 +190,6 @@ const getTransactionsByType = asyncHandler(async (req, res) => {
       )
     );
 });
-
 
 const getUserTransactionHistory = asyncHandler(async (req, res) => {
   const { userId } = req.params;
@@ -390,12 +418,13 @@ const getRevenueComparison = asyncHandler(async (req, res) => {
 export {
   getAllTransactions,
   getMonthlyRevenue,
+  getMyTransactions,
   getRecentTransactions,
   getRevenueComparison,
   getTopRevenueUsers,
   getTransactionDashboard,
-  getTransactionStatistics,
   getTransactionsByType,
+  getTransactionStatistics,
   getUserTransactionHistory,
   getYearlyRevenueSummary,
 };

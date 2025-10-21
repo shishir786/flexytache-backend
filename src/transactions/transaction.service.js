@@ -131,6 +131,78 @@ class TransactionService {
   }
 
   /**
+   * Create provider earnings transaction when provider receives points for a completed service
+   */
+  static async createProviderEarningsTransaction({
+    providerId,
+    userType = "Provider",
+    amount = 0,
+    pointsEarned = 0,
+    previousBalance = 0,
+    newBalance = 0,
+    bookingId = null,
+    providerBookingId = null,
+    description = null,
+    status = "completed",
+    completedAt = new Date(),
+  }) {
+    const transactionData = {
+      type: "provider_earnings",
+      userId: providerId,
+      userType,
+      amount, // amount in EUR equivalent if needed (can be 0)
+      providerDetails: {
+        pointsEarned,
+        previousBalance,
+        newBalance,
+        bookingId,
+        providerBookingId,
+      },
+      description: description || `Provider earned ${pointsEarned} points`,
+      status,
+      completedAt,
+    };
+
+    return await this.createTransaction(transactionData);
+  }
+
+  /**
+   * Create payout transaction when admin completes a payout
+   */
+  static async createPayoutTransaction({
+    providerId,
+    amountInEuros,
+    requestedPoints,
+    pointToEuroRate,
+    payoutId,
+    adminId = null,
+    description = null,
+    status = "completed",
+    completedAt = new Date(),
+  }) {
+    const transactionData = {
+      type: "payout",
+      userId: providerId,
+      userType: "Provider",
+      amount: amountInEuros,
+      payoutDetails: {
+        requestedPoints,
+        amountInEuros,
+        pointToEuroRate,
+        payoutId,
+      },
+      processedBy: adminId,
+      description:
+        description ||
+        `Payout of ${requestedPoints} points (€${amountInEuros.toFixed(2)})`,
+      status,
+      completedAt,
+    };
+
+    return await this.createTransaction(transactionData);
+  }
+
+  /**
    * Get all transactions with filters and pagination
    * @param {Object} filters - Query filters
    * @param {Object} options - Pagination and sorting options
