@@ -16,7 +16,6 @@ import {
   getCommissionStats,
   getPointsConfig,
   getPointsStats,
-  manualPointAdjustment,
   updatePointsConfig,
 } from "./pointsAdmin.controller.js";
 
@@ -48,13 +47,7 @@ router
     requirePermission("manage_settings"),
     updatePointsConfig
   );
-router
-  .route("/admin/adjust")
-  .post(
-    verifyAdminJWT,
-    requirePermission("manage_payments"),
-    manualPointAdjustment
-  );
+// Note: admin manual adjustment route has been removed because manual adjustments are disabled
 router
   .route("/admin/stats")
   .get(

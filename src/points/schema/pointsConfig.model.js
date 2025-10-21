@@ -2,18 +2,19 @@ import mongoose, { Schema } from "mongoose";
 
 const pointsConfigSchema = new Schema(
   {
-    // Conversion rate configuration
-    costPerPoint: {
-      type: Number,
-      required: true,
-      min: 0.01,
-      default: 0.1, // €0.10 per point
-    },
+    // Currency and conversion rate configuration
     currency: {
       type: String,
       required: true,
       default: "EUR",
       enum: ["USD", "EUR", "GBP", "CAD"],
+    },
+    // Conversion rate: how many Euros for 1 Point (e.g., 1 => 1€ per point)
+    pointToEuroRate: {
+      type: Number,
+      required: true,
+      min: 0,
+      default: 1,
     },
 
     // Point packages configuration
@@ -33,20 +34,7 @@ const pointsConfigSchema = new Schema(
           required: true,
           min: 0.01,
         },
-        bonusLogic: {
-          type: String,
-          enum: [
-            "No bonus",
-            "+5% extra",
-            "+10% extra",
-            "+15% extra",
-            "+20% extra",
-            "+25% extra",
-            "+5 bonus points",
-            "+15 bonus points",
-          ],
-          default: "No bonus",
-        },
+        // Absolute bonus points to give when the package is purchased
         bonusPoints: {
           type: Number,
           default: 0,
@@ -59,23 +47,15 @@ const pointsConfigSchema = new Schema(
       },
     ],
 
-    // Manual adjustment settings
+    // Manual adjustment settings (disabled by default)
     allowManualAdjustments: {
       type: Boolean,
-      default: true,
+      default: false,
     },
-    adjustmentReasons: [
-      {
-        type: String,
-        default: [
-          "Referral",
-          "Bonus",
-          "Refund",
-          "Promotion",
-          "Customer Service",
-        ],
-      },
-    ],
+    adjustmentReasons: {
+      type: [String],
+      default: [],
+    },
 
     // Metadata
     lastUpdatedBy: {
@@ -99,37 +79,7 @@ pointsConfigSchema.index(
   { unique: true, partialFilterExpression: { isActive: true } }
 );
 
-// Pre-save middleware to calculate bonus points
-pointsConfigSchema.pre("save", function (next) {
-  this.packages.forEach((pkg) => {
-    switch (pkg.bonusLogic) {
-      case "+5% extra":
-        pkg.bonusPoints = Math.floor(pkg.points * 0.05);
-        break;
-      case "+10% extra":
-        pkg.bonusPoints = Math.floor(pkg.points * 0.1);
-        break;
-      case "+15% extra":
-        pkg.bonusPoints = Math.floor(pkg.points * 0.15);
-        break;
-      case "+20% extra":
-        pkg.bonusPoints = Math.floor(pkg.points * 0.2);
-        break;
-      case "+25% extra":
-        pkg.bonusPoints = Math.floor(pkg.points * 0.25);
-        break;
-      case "+5 bonus points":
-        pkg.bonusPoints = 5;
-        break;
-      case "+15 bonus points":
-        pkg.bonusPoints = 15;
-        break;
-      default:
-        pkg.bonusPoints = 0;
-    }
-  });
-  next();
-});
+// No pre-save percent-based bonus calculation: admin provides absolute bonusPoints per package
 
 export const PointsConfig = mongoose.model("PointsConfig", pointsConfigSchema);
 
@@ -144,58 +94,17 @@ PointsConfig.initializeDefaultConfiguration = async function () {
 
     // Create default configuration automatically - 1 Point = 1 €, no platform deduction
     const defaultConfig = new this({
-      costPerPoint: 1, // 1 point = €1
+      pointToEuroRate: 1, // 1 point = €1
       currency: "EUR",
       packages: [
-        {
-          id: 1,
-          points: 5,
-          cost: 5,
-          bonusLogic: "No bonus",
-          bonusPoints: 0,
-          popular: false,
-        },
-        {
-          id: 2,
-          points: 10,
-          cost: 10,
-          bonusLogic: "No bonus",
-          bonusPoints: 0,
-          popular: false,
-        },
-        {
-          id: 3,
-          points: 50,
-          cost: 50,
-          bonusLogic: "No bonus",
-          bonusPoints: 0,
-          popular: false,
-        },
-        {
-          id: 4,
-          points: 250,
-          cost: 250,
-          bonusLogic: "+5 bonus points",
-          bonusPoints: 5,
-          popular: true,
-        },
-        {
-          id: 5,
-          points: 500,
-          cost: 500,
-          bonusLogic: "+15 bonus points",
-          bonusPoints: 15,
-          popular: false,
-        },
+        { id: 1, points: 5, cost: 5, bonusPoints: 0, popular: false },
+        { id: 2, points: 10, cost: 10, bonusPoints: 0, popular: false },
+        { id: 3, points: 50, cost: 50, bonusPoints: 0, popular: false },
+        { id: 4, points: 250, cost: 250, bonusPoints: 5, popular: true },
+        { id: 5, points: 500, cost: 500, bonusPoints: 15, popular: false },
       ],
-      allowManualAdjustments: true,
-      adjustmentReasons: [
-        "Referral",
-        "Bonus",
-        "Refund",
-        "Promotion",
-        "Customer Service",
-      ],
+      allowManualAdjustments: false,
+      adjustmentReasons: [],
       lastUpdatedBy: new mongoose.Types.ObjectId(), // System-generated ID for automatic initialization
       isActive: true,
     });

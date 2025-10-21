@@ -14,7 +14,6 @@ export const initializePointsConfig = async () => {
 
     // Create default configuration automatically without admin requirement
     const defaultConfig = await PointsConfig.create({
-      costPerPoint: 1, // 1 point = €1
       currency: "EUR",
       packages: [
         {

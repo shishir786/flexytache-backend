@@ -3,7 +3,6 @@ import {
   getCommissionStats,
   getPointsConfig,
   getPointsStats,
-  manualPointAdjustment,
   updatePointsConfig,
 } from "./pointsAdmin.controller.js";
 
@@ -13,7 +12,7 @@ const router = Router();
 // so it's not needed here again.
 
 router.route("/config").get(getPointsConfig).put(updatePointsConfig);
-router.route("/adjust").post(manualPointAdjustment);
+// Manual adjustments have been disabled
 router.route("/stats").get(getPointsStats);
 router.route("/commission-stats").get(getCommissionStats);
 

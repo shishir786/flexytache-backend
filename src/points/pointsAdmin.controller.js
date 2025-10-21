@@ -18,42 +18,15 @@ const getPointsConfig = asyncHandler(async (req, res) => {
   if (!config) {
     // Return default configuration if none exists
     const defaultConfig = {
-      costPerPoint: 0.1,
+      pointToEuroRate: 1,
       currency: "EUR",
       packages: [
-        {
-          id: 1,
-          points: 5,
-          cost: 5,
-          bonusLogic: "No bonus",
-          bonusPoints: 0,
-          popular: false,
-        },
-        {
-          id: 2,
-          points: 100,
-          cost: 95,
-          bonusLogic: "+5% extra",
-          bonusPoints: 5,
-          popular: false,
-        },
-        {
-          id: 3,
-          points: 500,
-          cost: 450,
-          bonusLogic: "+10% extra",
-          bonusPoints: 50,
-          popular: true,
-        },
+        { id: 1, points: 5, cost: 5, bonusPoints: 0, popular: false },
+        { id: 2, points: 100, cost: 95, bonusPoints: 5, popular: false },
+        { id: 3, points: 500, cost: 450, bonusPoints: 50, popular: true },
       ],
-      allowManualAdjustments: true,
-      adjustmentReasons: [
-        "Referral",
-        "Bonus",
-        "Refund",
-        "Promotion",
-        "Customer Service",
-      ],
+      allowManualAdjustments: false,
+      adjustmentReasons: [],
     };
 
     return res
@@ -84,17 +57,12 @@ const updatePointsConfig = asyncHandler(async (req, res) => {
   const adminId = req.admin?._id;
 
   const {
-    costPerPoint,
     currency,
     packages,
     allowManualAdjustments,
     adjustmentReasons,
+    pointToEuroRate,
   } = req.body;
-
-  // Validation
-  if (costPerPoint && (costPerPoint < 0.01 || costPerPoint > 10)) {
-    throw new apiError(400, "Cost per point must be between €0.01 and €10.00");
-  }
 
   if (packages && packages.length === 0) {
     throw new apiError(400, "At least one package must be defined");
@@ -115,28 +83,60 @@ const updatePointsConfig = asyncHandler(async (req, res) => {
           `Package ${index + 1}: Cost must be at least €0.01`
         );
       }
+      // Normalize bonus points input: accept `bonuspoint` (string like "+5 point" or numeric) or `bonusPoints`
+      let bonus = 0;
+      if (pkg.bonusPoints !== undefined) {
+        bonus = Number(pkg.bonusPoints) || 0;
+      } else if (pkg.bonuspoint !== undefined) {
+        // allow strings like "+5 point" or "5" -> extract numeric part
+        const parsed = String(pkg.bonuspoint).replace(/[^0-9-]/g, "");
+        bonus = parsed === "" ? 0 : Number(parsed);
+      }
+      if (Number.isNaN(bonus) || bonus < 0) {
+        throw new apiError(
+          400,
+          `Package ${index + 1}: bonusPoints must be a non-negative number`
+        );
+      }
+      pkg.bonusPoints = Math.floor(bonus);
       // Assign sequential IDs
       pkg.id = index + 1;
     });
+  }
+
+  // Validate conversion rate if provided
+  if (pointToEuroRate !== undefined) {
+    const rate = Number(pointToEuroRate);
+    if (Number.isNaN(rate) || rate < 0) {
+      throw new apiError(400, "pointToEuroRate must be a non-negative number");
+    }
   }
 
   // Deactivate current configuration
   await PointsConfig.updateMany({ isActive: true }, { isActive: false });
 
   // Create new configuration
+  // Determine stored adjustmentReasons: if manual adjustments disabled, store empty array
+  const storedAllowManual =
+    allowManualAdjustments !== undefined ? allowManualAdjustments : true;
+
+  const storedAdjustmentReasons = storedAllowManual
+    ? adjustmentReasons || [
+        "Referral",
+        "Bonus",
+        "Refund",
+        "Promotion",
+        "Customer Service",
+      ]
+    : [];
+
   const newConfig = await PointsConfig.create({
-    costPerPoint: costPerPoint || 0.1,
     currency: currency || "EUR",
+    pointToEuroRate:
+      pointToEuroRate !== undefined ? Number(pointToEuroRate) : 1,
     packages: packages || [],
-    allowManualAdjustments:
-      allowManualAdjustments !== undefined ? allowManualAdjustments : true,
-    adjustmentReasons: adjustmentReasons || [
-      "Referral",
-      "Bonus",
-      "Refund",
-      "Promotion",
-      "Customer Service",
-    ],
+    allowManualAdjustments: storedAllowManual,
+    adjustmentReasons: storedAdjustmentReasons,
     lastUpdatedBy: adminId,
     isActive: true,
   });
@@ -411,6 +411,5 @@ export {
   getCommissionStats,
   getPointsConfig,
   getPointsStats,
-  manualPointAdjustment,
   updatePointsConfig,
 };
