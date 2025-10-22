@@ -213,33 +213,46 @@ const generateServiceOTP = asyncHandler(async (req, res) => {
   await providerBooking.generateServiceOTP();
 
   // Send OTP email to user
-  try {
-    await EmailService.sendServiceOTPEmail(
-      providerBooking.user.email,
-      providerBooking.serviceOTP.code,
-      providerBooking.user.fullname,
-      providerBooking.provider.fullname,
-      providerBooking.service.name
+  // Prepare email data safely
+  const userEmail = providerBooking.user?.email || null;
+  const userFullname = providerBooking.user?.fullname || "";
+  const providerFullname = providerBooking.provider?.fullname || "";
+  const serviceName = providerBooking.service?.name || "";
+
+  let emailSent = false;
+  if (userEmail) {
+    try {
+      await EmailService.sendServiceOTPEmail(
+        userEmail,
+        providerBooking.serviceOTP.code,
+        userFullname,
+        providerFullname,
+        serviceName
+      );
+      emailSent = true;
+      console.log("✅ Service OTP email sent to user:", userEmail);
+    } catch (emailError) {
+      console.error("❌ Failed to send OTP email:", emailError);
+      // Continue without failing the request
+    }
+  } else {
+    console.error(
+      "❌ Cannot send OTP email: user or user.email is missing for providerBooking",
+      providerBooking._id
     );
-    console.log(
-      "✅ Service OTP email sent to user:",
-      providerBooking.user.email
-    );
-  } catch (emailError) {
-    console.error("❌ Failed to send OTP email:", emailError);
-    // Don't fail the request if email fails, just log the error
   }
 
   return res.status(200).json(
     new apiResponse(
       200,
       {
-        // otp: providerBooking.serviceOTP.code,
         expiresAt: providerBooking.serviceOTP.expiresAt,
-        emailSent: true,
-        userEmail: providerBooking.user.email,
+        emailSent,
+        userEmail,
       },
-      "Service OTP generated and sent to user's email successfully"
+      emailSent
+        ? "Service OTP generated and sent to user's email successfully"
+        : "Service OTP generated but email was not sent (missing recipient or send failure)"
     )
   );
 });
@@ -303,18 +316,32 @@ const resendServiceOTP = asyncHandler(async (req, res) => {
   await providerBooking.generateServiceOTP();
 
   // Send OTP email to user
-  try {
-    await EmailService.sendServiceOTPEmail(
-      providerBooking.user.email,
-      providerBooking.serviceOTP.code,
-      providerBooking.user.fullname,
-      providerBooking.provider.fullname,
-      providerBooking.service.name
+  const userEmail = providerBooking.user?.email || null;
+  const userFullname = providerBooking.user?.fullname || "";
+  const providerFullname = providerBooking.provider?.fullname || "";
+  const serviceName = providerBooking.service?.name || "";
+
+  let emailSent = false;
+  if (userEmail) {
+    try {
+      await EmailService.sendServiceOTPEmail(
+        userEmail,
+        providerBooking.serviceOTP.code,
+        userFullname,
+        providerFullname,
+        serviceName
+      );
+      emailSent = true;
+      console.log("✅ Service OTP resent to user:", userEmail);
+    } catch (emailError) {
+      console.error("❌ Failed to resend OTP email:", emailError);
+      // Don't fail the request if email fails, just log the error
+    }
+  } else {
+    console.error(
+      "❌ Cannot resend OTP email: user or user.email is missing for providerBooking",
+      providerBooking._id
     );
-    console.log("✅ Service OTP resent to user:", providerBooking.user.email);
-  } catch (emailError) {
-    console.error("❌ Failed to resend OTP email:", emailError);
-    // Don't fail the request if email fails, just log the error
   }
 
   return res.status(200).json(
@@ -322,11 +349,13 @@ const resendServiceOTP = asyncHandler(async (req, res) => {
       200,
       {
         expiresAt: providerBooking.serviceOTP.expiresAt,
-        emailSent: true,
-        userEmail: providerBooking.user.email,
+        emailSent,
+        userEmail,
         resendCount: providerBooking.serviceOTP.resendCount || 1,
       },
-      "Service OTP resent to user's email successfully"
+      emailSent
+        ? "Service OTP resent to user's email successfully"
+        : "Service OTP generated but email was not sent (missing recipient or send failure)"
     )
   );
 });
