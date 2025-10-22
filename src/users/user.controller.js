@@ -522,7 +522,7 @@ const deleteUser = asyncHandler(async (req, res) => {
 
 // Get all users (Admin only)
 const getAllUsers = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 10, search, role } = req.query;
+  const { page = 1, limit = 10, search, role, isPremiumMember } = req.query;
 
   const query = {};
 
@@ -537,6 +537,15 @@ const getAllUsers = asyncHandler(async (req, res) => {
   // Filter by role if specified
   if (role) {
     query.role = role;
+  }
+
+  // Filter by premium membership flag if supplied (true/false)
+  if (typeof isPremiumMember !== "undefined") {
+    // Accept 'true'/'false' (case-insensitive) or boolean
+    const val = String(isPremiumMember).toLowerCase();
+    if (val === "true" || val === "false") {
+      query.isPremiumMember = val === "true";
+    }
   }
 
   const options = {
@@ -568,7 +577,7 @@ const getAllUsers = asyncHandler(async (req, res) => {
 
 // Get all providers (Admin only)
 const getAllProviders = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 10, search, status } = req.query;
+  const { page = 1, limit = 10, search, status, isPremiumMember } = req.query;
 
   const query = {};
 
@@ -583,6 +592,14 @@ const getAllProviders = asyncHandler(async (req, res) => {
   // Filter by status if specified
   if (status) {
     query.status = status;
+  }
+
+  // Filter by premium membership flag if supplied (true/false)
+  if (typeof isPremiumMember !== "undefined") {
+    const val = String(isPremiumMember).toLowerCase();
+    if (val === "true" || val === "false") {
+      query.isPremiumMember = val === "true";
+    }
   }
 
   const options = {

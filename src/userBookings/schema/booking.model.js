@@ -41,15 +41,8 @@ const bookingSchema = new Schema(
     },
     status: {
       type: String,
-      enum: [
-        "requested",
-        "pending",
-        "confirmed",
-        "in-progress",
-        "completed",
-        "cancelled",
-      ],
-      default: "requested",
+      enum: ["pending", "accepted", "in-progress", "completed", "cancelled"],
+      default: "pending",
     },
     // Completion tracking for points transfer
     userCompleted: {
@@ -160,9 +153,7 @@ bookingSchema.methods.canBeCancelled = function () {
   const hoursDifference = timeDifference / (1000 * 3600);
 
   return (
-    (this.status === "requested" ||
-      this.status === "pending" ||
-      this.status === "confirmed") &&
+    (this.status === "pending" || this.status === "accepted") &&
     hoursDifference > 2
   ); // Can cancel if booking is at least 2 hours away
 };

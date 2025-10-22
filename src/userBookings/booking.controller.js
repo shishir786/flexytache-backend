@@ -153,7 +153,7 @@ const createBooking = asyncHandler(async (req, res) => {
           discountAmount: 0,
           finalPrice: service.pointsPrice,
         },
-    status: "booking-request", // Provider needs to accept/reject
+    status: "pending", // Provider needs to accept/reject
   });
 
   // Mark coupon as used if applied

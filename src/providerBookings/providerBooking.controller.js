@@ -104,8 +104,8 @@ const acceptBooking = asyncHandler(async (req, res) => {
     throw new apiError(404, "Booking not found or you don't have access to it");
   }
 
-  if (providerBooking.status !== "booking-request") {
-    throw new apiError(400, "Only booking requests can be accepted");
+  if (providerBooking.status !== "pending") {
+    throw new apiError(400, "Only pending bookings can be accepted");
   }
 
   // Accept the provider booking
@@ -117,9 +117,9 @@ const acceptBooking = asyncHandler(async (req, res) => {
     await providerBooking.save();
   }
 
-  // Update the original booking status
+  // Update the original booking status to 'accepted'
   await Booking.findByIdAndUpdate(bookingId, {
-    status: "pending",
+    status: "accepted",
   });
 
   const updatedBooking = await ProviderBooking.findById(bookingId)

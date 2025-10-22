@@ -39,15 +39,14 @@ const providerBookingSchema = new Schema(
     status: {
       type: String,
       enum: [
-        "booking-request", // Initial state when user books
+        "pending", // Initial state when user books
         "accepted", // Provider accepted the request
         "rejected", // Provider rejected the request
-        "pending", // Accepted and pending to start
         "in-progress", // Service started (requires OTP)
         "completed", // Service completed
         "cancelled", // Cancelled by either party
       ],
-      default: "booking-request",
+      default: "pending",
       index: true,
     },
 
@@ -314,7 +313,7 @@ providerBookingSchema.methods.generateServiceOTP = function () {
   return this.save();
 };
 
-providerBookingSchema.methods.startService = function (otpCode) {
+providerBookingSchema.methods.startService = async function (otpCode) {
   const now = new Date();
 
   // Verify OTP
@@ -334,6 +333,17 @@ providerBookingSchema.methods.startService = function (otpCode) {
   this.serviceOTP.isUsed = true;
   this.status = "in-progress";
   this.startedAt = now;
+
+  // Also update the main Booking to in-progress
+  try {
+    const { Booking } = await import(
+      "../../userBookings/schema/booking.model.js"
+    );
+    await Booking.findByIdAndUpdate(this.bookingId, { status: "in-progress" });
+  } catch (err) {
+    console.error("Failed to update main Booking to in-progress:", err);
+    // non-fatal
+  }
 
   return this.save();
 };
