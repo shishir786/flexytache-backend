@@ -119,7 +119,7 @@ const acceptBooking = asyncHandler(async (req, res) => {
 
   // Update the original booking status
   await Booking.findByIdAndUpdate(bookingId, {
-    status: "confirmed",
+    status: "pending",
   });
 
   const updatedBooking = await ProviderBooking.findById(bookingId)

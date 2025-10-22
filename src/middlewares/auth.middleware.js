@@ -11,35 +11,14 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
       req.cookies?.accessToken ||
       req.header("Authorization")?.replace("Bearer ", "");
 
-    // DEBUG: log incoming cookie and auth header for troubleshooting
-    console.debug("[auth.verifyJWT] cookies:", req.cookies);
-    console.debug(
-      "[auth.verifyJWT] Authorization header:",
-      req.header("Authorization")
-    );
-
     if (!token) {
-      console.debug(
-        "[auth.verifyJWT] No token found in cookie or Authorization header"
-      );
       throw new apiError(401, "Unauthorized access");
     }
-
-    // Slightly redact token when logging
-    console.debug(
-      "[auth.verifyJWT] token (truncated):",
-      typeof token === "string" ? token.slice(0, 10) + "..." : token
-    );
 
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-      console.debug("[auth.verifyJWT] decoded token:", decoded);
     } catch (jwtErr) {
-      console.error(
-        "[auth.verifyJWT] jwt.verify error:",
-        jwtErr && jwtErr.message
-      );
       throw new apiError(401, jwtErr.message || "Unauthorized access");
     }
 
