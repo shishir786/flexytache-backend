@@ -8,6 +8,9 @@ class TransactionService {
    */
   static async createTransaction(transactionData) {
     try {
+      // Ensure internal transactions have a paymentMethod (default to points)
+      if (!transactionData.paymentMethod)
+        transactionData.paymentMethod = "points";
       const transaction = new Transaction(transactionData);
       await transaction.save();
       return transaction;
@@ -159,6 +162,40 @@ class TransactionService {
         providerBookingId,
       },
       description: description || `Provider earned ${pointsEarned} points`,
+      status,
+      completedAt,
+    };
+
+    return await this.createTransaction(transactionData);
+  }
+
+  /**
+   * Create points transfer transaction when points move from user to provider
+   */
+  static async createPointsTransferTransaction({
+    userId,
+    userType = "User",
+    amount = 0,
+    previousBalance = 0,
+    newBalance = 0,
+    bookingId = null,
+    providerBookingId = null,
+    providerId = null,
+    description = null,
+    status = "completed",
+    completedAt = new Date(),
+  }) {
+    const transactionData = {
+      type: "points_transfer",
+      userId,
+      userType,
+      amount: amount,
+      providerDetails: {
+        bookingId,
+        providerBookingId,
+        providerId,
+      },
+      description: description || `Points transfer for booking ${bookingId}`,
       status,
       completedAt,
     };

@@ -22,6 +22,7 @@ const transactionSchema = new mongoose.Schema(
         "refund",
         "fee",
         "provider_earnings",
+        "points_transfer",
         "payout",
       ],
       index: true,
@@ -77,6 +78,7 @@ const transactionSchema = new mongoose.Schema(
         "bank_transfer",
         "apple_pay",
         "google_pay",
+        "points",
       ],
     },
 

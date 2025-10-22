@@ -436,8 +436,38 @@ providerBookingSchema.methods.transferPoints = async function () {
     }
 
     // Transfer points: deduct actual payment from user, add calculated amount to provider
+    // Record balances before changes
+    const userPrevPoints = user.points;
+    const providerPrevPoints = provider.points;
+
     await user.deductPoints(userActualPayment); // User pays discounted amount
     await provider.addPoints(providerAmount); // Provider gets amount based on original price
+
+    // Create a user-side transaction recording the points deduction
+    try {
+      const TransactionService = (
+        await import("../../transactions/transaction.service.js")
+      ).default;
+      await TransactionService.createPointsTransferTransaction({
+        userId: user._id,
+        userType: "User",
+        amount: userActualPayment,
+        previousBalance: userPrevPoints,
+        newBalance: user.points,
+        bookingId: this.bookingId,
+        providerBookingId: this._id,
+        providerId: provider._id,
+        description: `Points deducted for booking ${this.bookingId}`,
+        status: "completed",
+        completedAt: new Date(),
+      });
+    } catch (txErr) {
+      console.error(
+        "Failed to create user points transfer transaction:",
+        txErr
+      );
+      // non-fatal
+    }
 
     // Mark as transferred and store commission details
     this.pointsTransferred = true;
