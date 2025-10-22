@@ -4,6 +4,7 @@ import {
   verifyAdminJWT,
 } from "../middlewares/adminAuth.middleware.js";
 import {
+  getAboutUs,
   getAllLegalDocuments,
   getLegalDocument,
   getPrivacyPolicy,
@@ -32,6 +33,7 @@ router
 
 router.route("/privacy-policy").get(getPrivacyPolicy);
 router.route("/terms-conditions").get(getTermsAndConditions);
+router.route("/about-us").get(getAboutUs);
 router.route("/").get(getAllLegalDocuments);
 
 // Generic public route

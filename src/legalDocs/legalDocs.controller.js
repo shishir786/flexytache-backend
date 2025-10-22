@@ -3,7 +3,7 @@ import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { LegalDocument } from "./schema/legalDocument.model.js";
 
-const VALID_DOC_TYPES = ["privacy-policy", "terms-conditions"];
+const VALID_DOC_TYPES = ["privacy-policy", "terms-conditions", "about-us"];
 
 // Update legal document (Admin only) - Creates if doesn't exist
 const updateLegalDocument = asyncHandler(async (req, res) => {
@@ -108,7 +108,19 @@ const getTermsAndConditions = asyncHandler(async (req, res) => {
     );
 });
 
+// Get About Us (Public convenience method)
+const getAboutUs = asyncHandler(async (req, res) => {
+  const document = await LegalDocument.findOne({ type: "about-us" });
+  if (!document) {
+    throw new apiError(404, "About Us document not found.");
+  }
+  return res
+    .status(200)
+    .json(new apiResponse(200, document, "About Us retrieved successfully"));
+});
+
 export {
+  getAboutUs,
   getAllLegalDocuments,
   getLegalDocument,
   getPrivacyPolicy,
