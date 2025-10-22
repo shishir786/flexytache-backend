@@ -743,7 +743,7 @@ const sendRevisedOffer = asyncHandler(async (req, res) => {
   }
 
   // Check if booking is in correct state for revising
-  if (providerBooking.status !== "booking-request") {
+  if (providerBooking.status !== "pending") {
     throw new apiError(400, "Can only revise offers for booking requests");
   }
 

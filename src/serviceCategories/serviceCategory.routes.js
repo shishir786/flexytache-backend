@@ -31,7 +31,7 @@ router
   );
 router
   .route("/:id")
-  .put(
+  .patch(
     requirePermission("manage_categories"),
     upload.fields([{ name: "icon", maxCount: 1 }]),
     updateServiceCategory
