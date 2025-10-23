@@ -18,7 +18,7 @@ const getRecommendedProviders = asyncHandler(async (req, res) => {
   // Sort primarily by stats.completedBookings (descending), secondary by averageRating
   const providers = await Provider.find({})
     .select(
-      "fullname email avatar stats.averageRating stats.completedBookings hourlyPrice averageRating totalReviews isVerified"
+      "fullname email avatar stats.averageRating stats.completedBookings hourlyPrice averageRating totalReviews isPremiumMember"
     )
     .sort({ "stats.completedBookings": -1, averageRating: -1 })
     .limit(limit)
