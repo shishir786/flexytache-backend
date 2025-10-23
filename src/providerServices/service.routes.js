@@ -10,6 +10,7 @@ import {
   getServiceById,
   getServicesByCategory,
   getServicesByLocation,
+  getServicesByProvider,
   getUserServices,
   searchServices,
   updateService,
@@ -33,6 +34,9 @@ router.route("/category/:category").get(getServicesByCategory);
 // Special route handlers for specific paths that conflict with /:serviceId
 // These MUST come before any /:serviceId routes
 router.route("/user").get(verifyJWT, getUserServices); // Apply auth middleware only to this route
+
+// Public route: get all services for a provider
+router.route("/provider/:providerId").get(getServicesByProvider);
 
 // Public route for individual services (after specific routes)
 router.route("/:serviceId").get(getServiceById);

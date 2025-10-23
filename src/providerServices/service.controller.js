@@ -149,6 +149,46 @@ const getAllServices = asyncHandler(async (req, res) => {
   );
 });
 
+// Get all services for a specific provider (public)
+const getServicesByProvider = asyncHandler(async (req, res) => {
+  const { providerId } = req.params;
+  const { page = 1, limit = 12, search } = req.query;
+
+  if (!providerId) throw new apiError(400, "Provider ID is required");
+  if (!mongoose.Types.ObjectId.isValid(providerId))
+    throw new apiError(400, "Invalid provider ID format");
+
+  const filter = { createdBy: providerId };
+  if (search) {
+    filter.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { description: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  const services = await ProviderService.find(filter)
+    .populate("category", "name slug icon")
+    .populate("createdBy", "fullname avatar")
+    .sort({ createdAt: -1 })
+    .limit(parseInt(limit))
+    .skip((parseInt(page) - 1) * parseInt(limit))
+    .lean();
+
+  const total = await ProviderService.countDocuments(filter);
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        services,
+        totalPages: Math.ceil(total / limit),
+        currentPage: parseInt(page),
+        total,
+      },
+      "Services retrieved successfully"
+    )
+  );
+});
+
 // Get service by ID
 const getServiceById = asyncHandler(async (req, res) => {
   const { serviceId } = req.params;
@@ -537,6 +577,7 @@ export {
   getServiceById,
   getServicesByCategory,
   getServicesByLocation,
+  getServicesByProvider,
   getUserServices,
   incrementServiceCompletedJobs,
   searchServices,
