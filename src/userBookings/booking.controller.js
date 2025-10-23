@@ -158,7 +158,7 @@ const createBooking = asyncHandler(async (req, res) => {
 
   // Increment provider's totalBookings stat
   try {
-    const { Provider } = await import("../../users/schema/provider.model.js");
+    const { Provider } = await import("../users/schema/provider.model.js");
     await Provider.findByIdAndUpdate(providerId, {
       $inc: { "stats.totalBookings": 1 },
     });
@@ -384,7 +384,7 @@ const cancelBooking = asyncHandler(async (req, res) => {
 
   // Increment provider cancelledBookings stat
   try {
-    const { Provider } = await import("../../users/schema/provider.model.js");
+    const { Provider } = await import("../users/schema/provider.model.js");
     if (booking.provider) {
       await Provider.findByIdAndUpdate(booking.provider, {
         $inc: { "stats.cancelledBookings": 1 },
