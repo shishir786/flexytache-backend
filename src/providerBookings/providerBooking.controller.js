@@ -798,7 +798,7 @@ const sendRevisedOffer = asyncHandler(async (req, res) => {
 
     const notificationData = {
       title: "📝 Revised Offer Received",
-      message: `${req.user.fullname} has sent a revised offer for "${providerBooking.service.name}". ${availableOnClientTime ? `New price: ${newPrice} points.` : `New date proposed: ${new Date(newDate).toLocaleDateString()} and price: ${newPrice} points.`}`,
+      message: `${req.user.fullname} has sent a revised offer for "${providerBooking.service.name}". ${availableOnClientTime ? `New price: ${newPrice} points.` : `New date proposed: ${new Date(newDate).toLocaleDateString()} and price: ${newPrice} points. Go to Dashboard to review the offer.`}`,
       relatedData: {
         bookingId: providerBooking.bookingId,
         providerId: providerId,

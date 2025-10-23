@@ -104,9 +104,16 @@ const markAllUserNotificationsAsRead = async (req, res) => {
       { isRead: true }
     );
 
+    // Return the updated unread count
+    const unreadCount = await UserNotification.countDocuments({
+      userId,
+      isRead: false,
+    });
+
     res.status(200).json({
       success: true,
       message: "All notifications marked as read",
+      unreadCount,
     });
   } catch (error) {
     console.error("Error marking all notifications as read:", error);
@@ -243,6 +250,35 @@ const markProviderNotificationAsRead = async (req, res) => {
   }
 };
 
+// Mark all provider notifications as read
+const markAllProviderNotificationsAsRead = async (req, res) => {
+  try {
+    const providerId = req.user._id;
+
+    await ProviderNotification.updateMany(
+      { providerId, isRead: false },
+      { isRead: true }
+    );
+
+    const unreadCount = await ProviderNotification.countDocuments({
+      providerId,
+      isRead: false,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "All provider notifications marked as read",
+      unreadCount,
+    });
+  } catch (error) {
+    console.error("Error marking all provider notifications as read:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to mark all provider notifications as read",
+    });
+  }
+};
+
 // ============================================
 // ADMIN NOTIFICATIONS
 // ============================================
@@ -285,6 +321,35 @@ const getAdminNotifications = async (req, res) => {
   }
 };
 
+// Mark all admin notifications as read
+const markAllAdminNotificationsAsRead = async (req, res) => {
+  try {
+    const adminId = req.admin._id;
+
+    await AdminNotification.updateMany(
+      { adminId, isRead: false },
+      { isRead: true }
+    );
+
+    const unreadCount = await AdminNotification.countDocuments({
+      adminId,
+      isRead: false,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "All admin notifications marked as read",
+      unreadCount,
+    });
+  } catch (error) {
+    console.error("Error marking all admin notifications as read:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to mark all admin notifications as read",
+    });
+  }
+};
+
 export {
   deleteUserNotification,
   // Admin notification endpoints
@@ -293,6 +358,9 @@ export {
   getProviderNotifications,
   // User notification endpoints
   getUserNotifications,
+  markAllAdminNotificationsAsRead,
+  // New mark-all endpoints
+  markAllProviderNotificationsAsRead,
   markAllUserNotificationsAsRead,
   markProviderNotificationAsRead,
   markUserNotificationAsRead,
