@@ -487,6 +487,24 @@ providerBookingSchema.methods.transferPoints = async function () {
     // Save the booking state first
     await this.save();
 
+    // Update provider stats: increment completedBookings and recalculate completion rate
+    try {
+      const { Provider } = await import("../../users/schema/provider.model.js");
+      if (provider && provider._id) {
+        await Provider.findByIdAndUpdate(provider._id, {
+          $inc: { "stats.completedBookings": 1 },
+        });
+        const updatedProv = await Provider.findById(provider._id);
+        if (updatedProv) await updatedProv.updateCompletionRate();
+      }
+    } catch (err) {
+      console.error(
+        "Failed to update provider stats after points transfer:",
+        err
+      );
+      // non-fatal
+    }
+
     // Record transaction for provider earnings
     try {
       const TransactionService = (

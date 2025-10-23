@@ -156,6 +156,17 @@ const createBooking = asyncHandler(async (req, res) => {
     status: "pending", // Provider needs to accept/reject
   });
 
+  // Increment provider's totalBookings stat
+  try {
+    const { Provider } = await import("../../users/schema/provider.model.js");
+    await Provider.findByIdAndUpdate(providerId, {
+      $inc: { "stats.totalBookings": 1 },
+    });
+  } catch (err) {
+    console.error("Failed to increment provider totalBookings stat:", err);
+    // non-fatal
+  }
+
   // Mark coupon as used if applied
   if (appliedCoupon) {
     appliedCoupon.isUsed = true;
@@ -370,6 +381,22 @@ const cancelBooking = asyncHandler(async (req, res) => {
   booking.cancelledAt = new Date();
 
   await booking.save();
+
+  // Increment provider cancelledBookings stat
+  try {
+    const { Provider } = await import("../../users/schema/provider.model.js");
+    if (booking.provider) {
+      await Provider.findByIdAndUpdate(booking.provider, {
+        $inc: { "stats.cancelledBookings": 1 },
+      });
+      // Recalculate completion rate
+      const prov = await Provider.findById(booking.provider);
+      if (prov) await prov.updateCompletionRate();
+    }
+  } catch (err) {
+    console.error("Failed to increment provider cancelledBookings stat:", err);
+    // non-fatal
+  }
 
   return res
     .status(200)

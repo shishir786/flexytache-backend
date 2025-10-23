@@ -217,3 +217,26 @@ const updateProviderRatings = async (providerId) => {
 };
 
 export { createReview, getProviderReviews, getServiceReviews };
+
+// Public: get top highly-rated reviews across all providers/services
+const getTopReviews = asyncHandler(async (req, res) => {
+  // Return top 9 active reviews ordered by overallRating desc then recent
+  const reviews = await Review.find({ status: "active" })
+    .sort({ overallRating: -1, createdAt: -1 })
+    .limit(12)
+    .populate("userId", "fullname avatar")
+    .lean();
+
+  const result = reviews.map((r) => ({
+    overallRating: r.overallRating,
+    fullname: r.userId?.fullname || null,
+    avatar: r.userId?.avatar || null,
+    comment: r.comment || "",
+  }));
+
+  return res
+    .status(200)
+    .json(new apiResponse(200, { reviews: result }, "Top reviews retrieved"));
+});
+
+export { getTopReviews };
