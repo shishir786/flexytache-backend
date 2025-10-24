@@ -30,8 +30,10 @@ app.use(cookieParser());
 import adminRouter from "./admin/admin.routes.js";
 import authRoutes from "./auth/auth.routes.js";
 import blogsRouter from "./blogs/blogs.routes.js";
+import conversationRoutes from "./conversation/conversation.route.js";
 import legalDocsRouter from "./legalDocs/legalDocs.routes.js";
 import loyaltyRouter from "./loyalty/loyalty.routes.js";
+import messageRoutes from "./messages/message.routes.js";
 import noteRouter from "./notes/note.routes.js";
 import notificationRouter from "./notifications/notifications.routes.js";
 import payoutRouter from "./payouts/payout.routes.js";
@@ -69,5 +71,6 @@ app.use(`${prefix}/loyalty`, loyaltyRouter);
 app.use(`${prefix}/notifications`, notificationRouter);
 app.use(`${prefix}/transactions`, transactionRouter);
 app.use(`${prefix}/reports`, reportRouter);
-
+app.use(`${prefix}/conversations`, conversationRoutes);
+app.use(`${prefix}/messages`, messageRoutes);
 export default app;

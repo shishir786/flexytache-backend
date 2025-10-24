@@ -4,6 +4,7 @@ import { AdminSettings } from "./admin/schema/adminSettings.model.js";
 import app from "./app.js";
 import { LoyaltyConfig } from "./loyalty/schema/loyaltyConfig.model.js";
 import { PointsConfig } from "./points/schema/pointsConfig.model.js";
+import { connectSocket } from "./socket/socket.Connection.js";
 import { SubscriptionConfig } from "./subscriptions/schema/subscriptionConfig.model.js";
 import { startSubscriptionScheduler } from "./subscriptions/subscriptionScheduler.js";
 import connectDB from "./utility/db-connect.js";
@@ -40,10 +41,14 @@ connectDB()
     // Start notification scheduled jobs
     ScheduledJobs.start();
 
-    app.listen(process.env.PORT, () => {
-      console.log(`Server is running on port ${process.env.PORT}`);
-      console.log(`server url: http://localhost:${process.env.PORT}`);
+    let server;
+
+    server = app.listen(process.env.PORT, () => {
+      // console.log(`navuboy app listening on port ${config.port}`);
+      console.log(`Server listening http://localhost:${process.env.PORT}`);
     });
+
+    connectSocket(server);
   })
   .catch((error) => {
     console.log("Error connecting to MongoDB:", error);
