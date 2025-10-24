@@ -148,19 +148,47 @@ userLoyaltySchema.methods.getProgressInfo = async function () {
 // Static methods
 userLoyaltySchema.statics.findOrCreateUserLoyalty = async function (userId) {
   try {
+    // Attempt to find existing loyalty record
     let loyalty = await this.findOne({ userId });
 
+    // Determine current premium status from the User document
+    let isPremiumMember = false;
+    try {
+      const { User } = await import("../../users/schema/user.model.js");
+      const user = await User.findById(userId).select(
+        "subscriptionDetails isPremiumMember"
+      );
+      // Support both a dedicated flag or subscriptionDetails.isActive
+      isPremiumMember = !!(
+        (user &&
+          user.subscriptionDetails &&
+          user.subscriptionDetails.isActive) ||
+        (user && user.isPremiumMember)
+      );
+    } catch (err) {
+      // If importing or lookup fails, default to false but don't block
+      console.error("Failed to determine user premium status:", err.message);
+      isPremiumMember = false;
+    }
+
     if (!loyalty) {
+      // Create a new loyalty record with the user's current premium status
       loyalty = new this({
         userId,
         totalBookingsCompleted: 0,
         bookingsTowardNextCoupon: 0,
-        isPremiumMember: false,
+        isPremiumMember: isPremiumMember,
         totalCouponsGenerated: 0,
         totalPointsEarned: 0,
         totalCouponsRedeemed: 0,
       });
       await loyalty.save();
+    } else {
+      // If record exists but premium flag is out-of-sync, update it
+      if (loyalty.isPremiumMember !== isPremiumMember) {
+        loyalty.isPremiumMember = isPremiumMember;
+        await loyalty.save();
+      }
     }
 
     return loyalty;

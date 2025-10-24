@@ -7,7 +7,6 @@ import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { PointsConfig } from "./schema/pointsConfig.model.js";
 
-
 const getPointsBalance = asyncHandler(async (req, res) => {
   const userId = req.user?._id;
   const userRole = req.user?.role;
@@ -18,9 +17,10 @@ const getPointsBalance = asyncHandler(async (req, res) => {
 
   let user;
   if (userRole === "provider") {
-    user = await Provider.findById(userId).select("points");
+    // include fullname so the API can return the user's name along with points
+    user = await Provider.findById(userId).select("fullname points");
   } else {
-    user = await User.findById(userId).select("points");
+    user = await User.findById(userId).select("fullname points");
   }
 
   if (!user) {
@@ -32,12 +32,11 @@ const getPointsBalance = asyncHandler(async (req, res) => {
     .json(
       new apiResponse(
         200,
-        { points: user.points },
+        { fullname: user.fullname, points: user.points },
         "Points balance retrieved successfully"
       )
     );
 });
-
 
 const getPointsPricing = asyncHandler(async (req, res) => {
   // Get active pricing configuration from database
@@ -73,7 +72,6 @@ const getPointsPricing = asyncHandler(async (req, res) => {
       )
     );
 });
-
 
 const purchasePoints = asyncHandler(async (req, res) => {
   const { packageId, paymentMethod = "card" } = req.body;
@@ -233,7 +231,6 @@ const purchasePoints = asyncHandler(async (req, res) => {
   );
 });
 
-
 const transferPointsWithCommission = asyncHandler(async (req, res) => {
   const { providerBookingId } = req.body;
   const userId = req.user?._id;
@@ -309,7 +306,6 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
     throw new apiError(500, `Points transfer failed: ${error.message}`);
   }
 });
-
 
 const confirmPurchase = asyncHandler(async (req, res) => {
   /* STRIPE IMPLEMENTATION:

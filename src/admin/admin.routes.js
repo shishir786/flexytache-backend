@@ -1,4 +1,5 @@
 import { Router } from "express";
+import loyaltyAdminRouter from "../loyalty/loyaltyAdmin.routes.js";
 import {
   requireAnyPermission,
   requirePermission,
@@ -76,5 +77,7 @@ router.route("/:adminId/toggle-status").patch(
 
 // Subscription management routes
 router.use("/subscriptions", subscriptionAdminRouter);
+// Loyalty configuration (admin)
+router.use("/loyalty", loyaltyAdminRouter);
 
 export default router;

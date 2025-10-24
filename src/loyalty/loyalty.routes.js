@@ -1,28 +1,21 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
-import {
-  activateCouponForNextBooking,
-  getCouponHistory,
-  getLoyaltyProgramInfo,
-  getLoyaltyProgress,
-  redeemCoupon,
-  updateBookingCompletion,
-  validateCoupon,
-} from "./loyalty.controller.js";
+import apiError from "../utility/api-error.js";
+import { getCouponHistory, getLoyaltyProgress } from "./loyalty.controller.js";
 
 const router = Router();
 
-// Public routes
-router.route("/program-info").get(getLoyaltyProgramInfo);
 
-// Protected routes (require authentication)
-router.route("/progress").get(verifyJWT, getLoyaltyProgress);
-router.route("/booking-completion").post(verifyJWT, updateBookingCompletion);
+const requireUserRole = (req, res, next) => {
+  if (req.user?.role !== "user") {
+    throw new apiError(403, "This endpoint is available to users only");
+  }
+  return next();
+};
 
-// Coupon management routes
-router.route("/coupons/history").get(verifyJWT, getCouponHistory);
-router.route("/coupons/activate").post(verifyJWT, activateCouponForNextBooking);
-router.route("/coupons/validate").post(verifyJWT, validateCoupon);
-router.route("/coupons/redeem").post(verifyJWT, redeemCoupon);
+router.route("/progress").get(verifyJWT, requireUserRole, getLoyaltyProgress);
+router
+  .route("/coupons/history")
+  .get(verifyJWT, requireUserRole, getCouponHistory);
 
 export default router;
