@@ -18,24 +18,30 @@ const getPointsBalance = asyncHandler(async (req, res) => {
   let user;
   if (userRole === "provider") {
     // include fullname so the API can return the user's name along with points
-    user = await Provider.findById(userId).select("fullname points");
+    user = await Provider.findById(userId).select(
+      "fullname isPremiumMember points"
+    );
   } else {
-    user = await User.findById(userId).select("fullname points");
+    user = await User.findById(userId).select(
+      "fullname isPremiumMember points"
+    );
   }
 
   if (!user) {
     throw new apiError(404, "User not found");
   }
 
-  return res
-    .status(200)
-    .json(
-      new apiResponse(
-        200,
-        { fullname: user.fullname, points: user.points },
-        "Points balance retrieved successfully"
-      )
-    );
+  return res.status(200).json(
+    new apiResponse(
+      200,
+      {
+        fullname: user.fullname,
+        isPremium: user.isPremiumMember,
+        points: user.points,
+      },
+      "Points balance retrieved successfully"
+    )
+  );
 });
 
 const getPointsPricing = asyncHandler(async (req, res) => {
@@ -50,7 +56,9 @@ const getPointsPricing = asyncHandler(async (req, res) => {
   }
 
   const pricing = {
-    costPerPoint: config.costPerPoint,
+    // pointToEuroRate defines how many Euros for 1 Point (e.g., 1 => €1 per point)
+    costPerPoint: config.pointToEuroRate,
+    pointToEuroRate: config.pointToEuroRate,
     packages: config.packages.map((pkg) => ({
       id: pkg.id,
       points: pkg.points,
