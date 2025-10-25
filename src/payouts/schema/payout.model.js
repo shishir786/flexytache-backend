@@ -4,7 +4,7 @@ const payoutSchema = new Schema(
   {
     providerId: {
       type: Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Provider",
       required: true,
       index: true,
     },
