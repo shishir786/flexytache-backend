@@ -223,28 +223,48 @@ const getUserBookings = asyncHandler(async (req, res) => {
     throw new apiError(401, "User not authenticated");
   }
 
+  const pageNum = parseInt(page) || 1;
+  const limitNum = parseInt(limit) || 10;
+
   const filter = { user: userId };
   if (status) {
-    filter.status = status;
+    // Accept case-insensitive status (e.g. Completed, completed)
+    const s = String(status).trim();
+    // exact, case-insensitive match
+    filter.status = {
+      $regex: `^${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+      $options: "i",
+    };
   }
 
   const bookings = await Booking.find(filter)
     .populate("service", "name category duration")
     .populate("provider", "fullname email")
     .sort({ createdAt: -1 })
-    .limit(limit * 1)
-    .skip((page - 1) * limit);
+    .limit(limitNum)
+    .skip((pageNum - 1) * limitNum);
 
   const total = await Booking.countDocuments(filter);
+  // Also compute unfiltered total for this user so frontend can distinguish
+  // between filtered and unfiltered counts (helps diagnose pagination mismatches)
+  const totalAllForUser = await Booking.countDocuments({ user: userId });
 
   return res.status(200).json(
     new apiResponse(
       200,
       {
         bookings,
-        totalPages: Math.ceil(total / limit),
-        currentPage: page,
-        total,
+        pagination: {
+          totalPages: Math.ceil(total / limitNum),
+          currentPage: pageNum,
+          pageSize: limitNum,
+          returned: bookings.length,
+          totalBookings: total,
+          totalBookingsAll: totalAllForUser,
+          totalPagesAll: Math.ceil(totalAllForUser / limitNum),
+          hasNext: pageNum * limitNum < total,
+          hasPrev: pageNum > 1,
+        },
       },
       "Bookings retrieved successfully"
     )

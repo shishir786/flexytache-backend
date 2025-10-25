@@ -164,6 +164,7 @@ adminSchema.methods.setPermissionsByLevel = function () {
       // Moderator: View-only for most things, full access to blogs and legal docs
       this.permissions = [
         "view_users",
+        "view_providers",
         "view_services",
         "view_bookings",
         "view_categories",
