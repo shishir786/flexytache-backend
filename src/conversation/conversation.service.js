@@ -53,9 +53,9 @@ const getConversation = async (profileId, query) => {
       // Try to load as User first, then Provider
       let otherDoc = null;
       if (otherId) {
-        otherDoc = await User.findById(otherId, "fullname avatar email");
+        otherDoc = await User.findById(otherId, "fullname avatar ");
         if (!otherDoc) {
-          otherDoc = await Provider.findById(otherId, "fullname avatar email");
+          otherDoc = await Provider.findById(otherId, "fullname avatar ");
         }
       }
 
@@ -71,7 +71,6 @@ const getConversation = async (profileId, query) => {
           _id: otherDoc?._id,
           name: otherDoc?.fullname,
           profileImage: otherDoc?.avatar,
-          email: otherDoc?.email,
         },
         unseenMsg: unseenCount,
         lastMsg: conv.lastMessage,
@@ -109,10 +108,10 @@ const getSingleConversationListIntoDb = async (currentUserId, query) => {
 
     let q = conversations
       .find({ participants: currentUserId })
-      .populate({
-        path: "lastMessage",
-        select: "text createdAt msgByUserId seen",
-      })
+      .populate([
+        { path: "participants", select: "fullname avatar " },
+        { path: "lastMessage", select: "text createdAt msgByUserId seen" },
+      ])
       .sort({ updatedAt: -1 });
     if (query?.fields) q = q.select(query.fields.split(",").join(" "));
     q = q.skip(skip).limit(limit);
@@ -122,7 +121,45 @@ const getSingleConversationListIntoDb = async (currentUserId, query) => {
       participants: currentUserId,
     });
 
-    return { meta, allConversations };
+    const allConversationsResolved = await Promise.all(
+      allConversations.map(async (conv) => {
+        const participantsResolved = await Promise.all(
+          (conv.participants || []).map(async (pid) => {
+            try {
+              const userDoc = await User.findById(pid, "fullname avatar ");
+              if (userDoc) {
+                return {
+                  _id: userDoc._id,
+                  fullname: userDoc.fullname,
+                  avatar: userDoc.avatar,
+                };
+              }
+              const providerDoc = await Provider.findById(
+                pid,
+                "fullname avatar "
+              );
+              if (providerDoc) {
+                return {
+                  _id: providerDoc._id,
+                  fullname: providerDoc.fullname,
+                  avatar: providerDoc.avatar,
+                };
+              }
+            } catch (err) {
+              // ignore and fall through to return raw id
+            }
+            return { _id: pid };
+          })
+        );
+
+        return {
+          ...conv.toObject(),
+          participants: participantsResolved,
+        };
+      })
+    );
+
+    return { meta, allConversations: allConversationsResolved };
   } catch (error) {
     throw new apiError(
       503,
