@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { Server as SocketIO } from "socket.io";
 import conversations from "../conversation/schema/conversation.model.js";
 import { Provider } from "../users/schema/provider.model.js";
@@ -9,8 +10,19 @@ const onlineUsers = new Map();
 
 const connectSocket = (server) => {
   if (!io) {
+    // Allow common local frontend origins during development and the configured FRONTEND_URL.
+    const allowedOrigins = [
+      process.env.FRONTEND_URL,
+      "http://localhost:3000",
+      "http://localhost:5173",
+    ].filter(Boolean);
     io = new SocketIO(server, {
-      cors: { origin: "*", methods: ["GET", "POST"] },
+      cors: {
+        origin: allowedOrigins,
+        methods: ["GET", "POST"],
+        credentials: true,
+      },
+      transports: ["websocket", "polling"],
       pingInterval: 30000,
       pingTimeout: 5000,
     });
