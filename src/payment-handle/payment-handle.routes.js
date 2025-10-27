@@ -1,0 +1,77 @@
+import express from "express";
+import bodyParser from "body-parser";
+import paymentController from "./payment-handle.controller.js";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
+
+const router = express.Router();
+
+/*
+-------------------------------------
+Stripe payment routes (user-only for now)
+-------------------------------------
+*/
+
+// Create onboarding link (authenticated user)
+router.get(
+  "/create-onboarding-link",
+  verifyJWT,
+  paymentController.createConnectedAccountAndOnboardingLink
+);
+
+// Refresh onboarding link
+router.post(
+  "/refresh-onboarding-link",
+  verifyJWT,
+  paymentController.refreshOnboardingLink
+);
+
+// Create payment intent
+router.post(
+  "/create-payment-intent",
+  verifyJWT,
+  paymentController.createPaymentIntent
+);
+
+// Get payment status
+router.get(
+  "/payment-status/:paymentIntentId",
+  verifyJWT,
+  paymentController.getPaymentStatus
+);
+
+// Create checkout session
+router.post(
+  "/create-checkout-session",
+  verifyJWT,
+  paymentController.createCheckoutSession
+);
+
+// Stripe webhook (raw body) - keep public
+router.post(
+  "/webhook",
+  bodyParser.raw({ type: "application/json" }),
+  paymentController.handleWebhook
+);
+
+// All payment list (authenticated)
+router.get(
+  "/find_by_all_payment",
+  verifyJWT,
+  paymentController.find_by_all_payment
+);
+
+// My payment history
+router.get(
+  "/find_my_payment_history",
+  verifyJWT,
+  paymentController.findByMyPaymentHistory
+);
+
+// Completed past events
+router.get(
+  "/completed_event_past_list",
+  verifyJWT,
+  paymentController.payableEventPayment
+);
+
+export default router;

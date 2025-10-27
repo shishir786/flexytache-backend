@@ -7,6 +7,9 @@ import emailService from "../utility/email-service.js";
 import { saveToLocal } from "../utility/local-storage.js";
 import otpService from "../utility/otp-service.js";
 import { Admin } from "./schema/admin.model.js";
+import ExcelJS from "exceljs";
+import { User } from "../users/schema/user.model.js";
+import { Provider } from "../users/schema/provider.model.js";
 
 // Create Admin (Super Admin only)
 const createAdmin = asyncHandler(async (req, res) => {
@@ -271,6 +274,264 @@ const getAllAdmins = asyncHandler(async (req, res) => {
       "Admins fetched successfully"
     )
   );
+});
+
+// Export all users to XLSX (admin)
+const exportAllUsers = asyncHandler(async (req, res) => {
+  const users = await User.find({}).lean();
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Users");
+
+  // Define header columns
+  const headers = [
+    { header: "_id", key: "_id", width: 24 },
+    { header: "fullname", key: "fullname", width: 32 },
+    { header: "email", key: "email", width: 32 },
+    { header: "mobileNumber", key: "mobileNumber", width: 20 },
+    { header: "isPremiumMember", key: "isPremiumMember", width: 12 },
+    { header: "points", key: "points", width: 12 },
+    { header: "createdAt", key: "createdAt", width: 24 },
+  ];
+
+  sheet.columns = headers;
+
+  // Title row (merged) and export date row
+  const title = "Users Export";
+  sheet.mergeCells(1, 1, 1, sheet.columns.length);
+  const titleCell = sheet.getCell(1, 1);
+  titleCell.value = title;
+  titleCell.font = {
+    name: "Figtree",
+    size: 18,
+    bold: true,
+    color: { argb: "FF1F4E78" },
+  };
+  titleCell.alignment = { vertical: "middle", horizontal: "left" };
+
+  const exportDate = `Export Date: ${new Date().toLocaleString()}`;
+  sheet.mergeCells(2, 1, 2, sheet.columns.length);
+  const dateCell = sheet.getCell(2, 1);
+  dateCell.value = exportDate;
+  dateCell.font = {
+    name: "Figtree",
+    size: 10,
+    italic: true,
+    color: { argb: "FF666666" },
+  };
+  dateCell.alignment = { vertical: "middle", horizontal: "right" };
+
+  // Header row (row 3) - set each header cell explicitly to avoid misalignment
+  for (let ci = 0; ci < headers.length; ci++) {
+    const colIndex = ci + 1; // 1-based
+    const cell = sheet.getCell(3, colIndex);
+    cell.value = headers[ci].header;
+    cell.font = { name: "Figtree", bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF1F4E78" },
+    };
+    cell.alignment = { vertical: "middle", horizontal: "center" };
+    cell.border = {
+      top: { style: "thin" },
+      left: { style: "thin" },
+      bottom: { style: "thin" },
+      right: { style: "thin" },
+    };
+  }
+  sheet.views = [{ state: "frozen", ySplit: 3 }];
+  sheet.autoFilter = {
+    from: { row: 3, col: 1 },
+    to: { row: 3, col: sheet.columns.length },
+  };
+
+  // Add data rows (use ordered arrays to guarantee alignment with headers)
+  users.forEach((u) => {
+    const row = [
+      u._id?.toString() || "",
+      u.fullname || "",
+      u.email || "",
+      u.mobile || "",
+      u.isPremiumMember ? "Yes" : "No",
+      u.points ?? 0,
+      u.createdAt ? new Date(u.createdAt) : null,
+    ];
+
+    sheet.addRow(row);
+  });
+
+  // Apply column formats: points as number, createdAt as datetime
+  const createdAtIdx = headers.findIndex((h) => h.key === "createdAt") + 1;
+  const pointsIdx = headers.findIndex((h) => h.key === "points") + 1;
+  if (createdAtIdx) {
+    sheet.getColumn(createdAtIdx).numFmt = "yyyy-mm-dd hh:mm:ss";
+    sheet.getColumn(createdAtIdx).alignment = { horizontal: "center" };
+  }
+  if (pointsIdx) {
+    sheet.getColumn(pointsIdx).numFmt = "#,##0";
+    sheet.getColumn(pointsIdx).alignment = { horizontal: "right" };
+  }
+
+  // Style data rows (borders & alignment)
+  for (let i = 4; i <= sheet.rowCount; i++) {
+    const row = sheet.getRow(i);
+    row.eachCell((cell) => {
+      cell.border = {
+        top: { style: "thin" },
+        left: { style: "thin" },
+        bottom: { style: "thin" },
+        right: { style: "thin" },
+      };
+      if (cell.col === createdAtIdx) cell.alignment = { horizontal: "center" };
+    });
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="users_export_${new Date().toISOString()}.xlsx"`
+  );
+
+  return res.send(Buffer.from(buffer));
+});
+
+// Export all providers to XLSX (admin)
+const exportAllProviders = asyncHandler(async (req, res) => {
+  const providers = await Provider.find({}).lean();
+
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Providers");
+
+  const headers = [
+    { header: "_id", key: "_id", width: 24 },
+    { header: "fullname", key: "fullname", width: 32 },
+    { header: "email", key: "email", width: 32 },
+    { header: "mobile", key: "mobile", width: 20 },
+    { header: "hourlyPrice", key: "hourlyPrice", width: 12 },
+    { header: "isPremiumMember", key: "isPremiumMember", width: 12 },
+    { header: "totalReviews", key: "totalReviews", width: 12 },
+    { header: "jobCompleted", key: "jobCompleted", width: 14 },
+    { header: "createdAt", key: "createdAt", width: 24 },
+  ];
+
+  sheet.columns = headers;
+  // Title row (merged) and export date row for providers
+  const title = "Providers Export";
+  sheet.mergeCells(1, 1, 1, sheet.columns.length);
+  const titleCell = sheet.getCell(1, 1);
+  titleCell.value = title;
+  titleCell.font = {
+    name: "Figtree",
+    size: 18,
+    bold: true,
+    color: { argb: "FF1F4E78" },
+  };
+  titleCell.alignment = { vertical: "middle", horizontal: "left" };
+
+  const exportDate = `Export Date: ${new Date().toLocaleString()}`;
+  sheet.mergeCells(2, 1, 2, sheet.columns.length);
+  const dateCell = sheet.getCell(2, 1);
+  dateCell.value = exportDate;
+  dateCell.font = {
+    name: "Figtree",
+    size: 10,
+    italic: true,
+    color: { argb: "FF666666" },
+  };
+  dateCell.alignment = { vertical: "middle", horizontal: "right" };
+
+  // Header row (row 3) - set each header cell explicitly to avoid misalignment
+  for (let ci = 0; ci < headers.length; ci++) {
+    const colIndex = ci + 1; // 1-based
+    const cell = sheet.getCell(3, colIndex);
+    cell.value = headers[ci].header;
+    cell.font = { name: "Figtree", bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF1F4E78" },
+    };
+    cell.alignment = { vertical: "middle", horizontal: "center" };
+    cell.border = {
+      top: { style: "thin" },
+      left: { style: "thin" },
+      bottom: { style: "thin" },
+      right: { style: "thin" },
+    };
+  }
+  sheet.views = [{ state: "frozen", ySplit: 3 }];
+  sheet.autoFilter = {
+    from: { row: 3, col: 1 },
+    to: { row: 3, col: sheet.columns.length },
+  };
+
+  // Add data rows (use ordered arrays to guarantee alignment with headers)
+  providers.forEach((p) => {
+    const row = [
+      p._id?.toString() || "",
+      p.fullname || "",
+      p.email || "",
+      p.mobile || "",
+      p.hourlyPrice ?? 0,
+      p.isPremiumMember ? "Yes" : "No",
+      p.totalReviews ?? 0,
+      // jobCompleted maps to stats.completedBookings if present
+      p.stats?.completedBookings ?? 0,
+      p.createdAt ? new Date(p.createdAt) : null,
+    ];
+
+    sheet.addRow(row);
+  });
+
+  // Apply column formats
+  const createdAtIdxP = headers.findIndex((h) => h.key === "createdAt") + 1;
+  const totalReviewsIdx =
+    headers.findIndex((h) => h.key === "totalReviews") + 1;
+  const hourlyPriceIdx = headers.findIndex((h) => h.key === "hourlyPrice") + 1;
+  if (createdAtIdxP) {
+    sheet.getColumn(createdAtIdxP).numFmt = "yyyy-mm-dd hh:mm:ss";
+    sheet.getColumn(createdAtIdxP).alignment = { horizontal: "center" };
+  }
+  if (totalReviewsIdx) {
+    sheet.getColumn(totalReviewsIdx).numFmt = "#,##0";
+    sheet.getColumn(totalReviewsIdx).alignment = { horizontal: "right" };
+  }
+  if (hourlyPriceIdx) {
+    sheet.getColumn(hourlyPriceIdx).numFmt = "#,##0.00";
+    sheet.getColumn(hourlyPriceIdx).alignment = { horizontal: "right" };
+  }
+
+  // Style data rows
+  for (let i = 4; i <= sheet.rowCount; i++) {
+    const row = sheet.getRow(i);
+    row.eachCell((cell) => {
+      cell.border = {
+        top: { style: "thin" },
+        left: { style: "thin" },
+        bottom: { style: "thin" },
+        right: { style: "thin" },
+      };
+    });
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+
+  res.setHeader(
+    "Content-Type",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="providers_export_${new Date().toISOString()}.xlsx"`
+  );
+
+  return res.send(Buffer.from(buffer));
 });
 
 // Get Single Admin (Super Admin only)
@@ -634,4 +895,6 @@ export {
   updateAdmin,
   updateAdminProfile,
   verifyAdminResetOTP,
+  exportAllUsers,
+  exportAllProviders,
 };

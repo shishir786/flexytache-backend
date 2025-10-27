@@ -22,6 +22,8 @@ import {
   updateAdmin,
   updateAdminProfile,
   verifyAdminResetOTP,
+  exportAllUsers,
+  exportAllProviders,
 } from "./admin.controller.js";
 
 const router = Router();
@@ -59,6 +61,17 @@ router.route("/create").post(
 router
   .route("/all")
   .get(requireAnyPermission("manage_admins", "view_admins"), getAllAdmins);
+
+// Export endpoints (admin)
+router
+  .route("/export/users")
+  .get(requireAnyPermission("manage_admins", "view_admins"), exportAllUsers);
+router
+  .route("/export/providers")
+  .get(
+    requireAnyPermission("manage_admins", "view_admins"),
+    exportAllProviders
+  );
 
 router
   .route("/:adminId")
