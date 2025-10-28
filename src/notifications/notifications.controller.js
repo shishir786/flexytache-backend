@@ -301,14 +301,47 @@ const getAdminNotifications = async (req, res) => {
 
     const totalNotifications = await AdminNotification.countDocuments(filter);
 
+    // If no targeted notifications found for this admin, attempt a
+    // fallback to include any global/adminless notifications. This helps
+    // surface notifications created without an adminId (legacy or bug).
+    let fallbackNotifications = [];
+    let fallbackTotal = 0;
+    if (totalNotifications === 0) {
+      try {
+        console.info(
+          `No admin-targeted notifications found for admin ${adminId}, trying fallback queries.`
+        );
+        const globalFilter = {
+          $or: [{ adminId: null }, { adminId: { $exists: false } }],
+        };
+        fallbackNotifications = await AdminNotification.find(globalFilter)
+          .sort({ createdAt: -1 })
+          .limit(limit * 1)
+          .skip((page - 1) * limit)
+          .populate("relatedData.userId", "fullname email role")
+          .populate("relatedData.providerId", "fullname email")
+          .populate("relatedData.bookingId", "bookingDate status");
+
+        fallbackTotal = await AdminNotification.countDocuments(globalFilter);
+      } catch (e) {
+        console.warn(
+          "Fallback admin notification query failed:",
+          e?.message || e
+        );
+      }
+    }
+
     res.status(200).json({
       success: true,
       data: {
-        notifications,
+        // Prefer targeted notifications, otherwise provide fallback results
+        notifications: notifications.length
+          ? notifications
+          : fallbackNotifications,
         pagination: {
           currentPage: parseInt(page),
-          totalPages: Math.ceil(totalNotifications / limit),
-          totalNotifications,
+          totalPages: Math.ceil((totalNotifications || fallbackTotal) / limit),
+          totalNotifications: totalNotifications || fallbackTotal,
         },
       },
     });

@@ -410,6 +410,28 @@ const getPurchaseStatus = asyncHandler(async (req, res) => {
   }
 
   // Return minimal info: status and totals
+  // If transaction is still pending, attempt to reconcile by asking Stripe
+  // for the latest session state. This helps in environments where webhooks
+  // are not configured or are delayed. Reconciliation will also run the
+  // admin notification logic in the same code path as the webhook.
+  if (tx.status !== "completed") {
+    try {
+      // Use the sessionId from query if available, otherwise use stored id
+      const sessionToCheck = sessionId || tx.stripeSessionId;
+      if (sessionToCheck) {
+        await PaymentService.reconcileCheckoutSession(sessionToCheck);
+        // Reload the transaction after reconciliation
+        tx = await PointsTransaction.findById(tx._id).lean();
+      }
+    } catch (err) {
+      // Don't fail the request if reconciliation fails; log for debugging
+      console.warn(
+        "Purchase status reconciliation failed:",
+        err?.message || err
+      );
+    }
+  }
+
   const user = await User.findById(tx.user).select("fullname points").lean();
 
   return res

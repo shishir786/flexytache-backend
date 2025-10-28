@@ -455,7 +455,7 @@ const handleWebhookIntoDb = async (event) => {
       // notify admins of completed purchase
       try {
         await NotificationService.notifyAllAdmins({
-          type: "points_purchase_completed",
+          type: "points_purchase",
           title: "Points Purchase Completed",
           message: `User ${updated?.fullname || tx.user} purchased ${tx.totalPoints} points.`,
           relatedData: {
@@ -478,6 +478,36 @@ const handleWebhookIntoDb = async (event) => {
   }
 };
 
+// Reconcile a checkout session by session id. This retrieves the session from
+// Stripe and forwards it to the same handler used by webhooks. This is useful
+// when webhooks are not configured or to provide a polling fallback.
+const reconcileCheckoutSession = async (sessionId) => {
+  try {
+    if (!sessionId) {
+      throw new apiError(400, "sessionId is required for reconciliation");
+    }
+
+    // Retrieve the session from Stripe
+    const session = await stripe.checkout.sessions.retrieve(sessionId, {
+      expand: ["payment_intent"],
+    });
+
+    // Construct a synthetic event similar to what Stripe would send in a
+    // checkout.session.completed webhook and pass it to the existing handler.
+    const event = {
+      type: "checkout.session.completed",
+      data: {
+        object: session,
+      },
+    };
+
+    return await handleWebhookIntoDb(event);
+  } catch (err) {
+    console.error("reconcileCheckoutSession error:", err);
+    throw err;
+  }
+};
+
 // (rest of your Stripe payment creation, retrieval, webhook, and DB query logic remains identical to your TS version, just without types)
 
 export default {
@@ -486,5 +516,6 @@ export default {
   createCheckoutSessionForSubscription,
   createCheckoutSessionForPoints,
   handleWebhookIntoDb,
+  reconcileCheckoutSession,
   // ... (include all remaining methods exactly as in your TS file)
 };
