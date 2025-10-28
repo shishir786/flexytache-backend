@@ -39,6 +39,7 @@ const baseUserSchema = new Schema(
     points: { type: Number, default: 0, min: 0 },
     isPremiumMember: { type: Boolean, default: false },
     premiumMembershipExpiry: { type: Date },
+    stripeAccountId: { type: String, required: false },
     currentSubscription: {
       type: Schema.Types.ObjectId,
       ref: "Subscription",

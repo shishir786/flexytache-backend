@@ -10,6 +10,7 @@ import {
   getPointsBalance,
   getPointsPricing,
   purchasePoints,
+  getPurchaseStatus,
   transferPointsWithCommission,
 } from "./points.controller.js";
 import {
@@ -31,6 +32,9 @@ router.route("/confirm-purchase").post(verifyJWT, confirmPurchase);
 router
   .route("/transfer-commission")
   .post(verifyJWT, transferPointsWithCommission);
+
+// Purchase status (poll after redirect)
+router.route("/status").get(verifyJWT, getPurchaseStatus);
 
 // Admin routes (require admin role + appropriate permissions)
 router

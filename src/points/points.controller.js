@@ -6,6 +6,8 @@ import apiError from "../utility/api-error.js";
 import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 import { PointsConfig } from "./schema/pointsConfig.model.js";
+import PaymentService from "../payment-handle/payment-handle.service.js";
+import { PointsTransaction } from "./schema/pointsTransaction.model.js";
 
 const getPointsBalance = asyncHandler(async (req, res) => {
   const userId = req.user?._id;
@@ -118,123 +120,71 @@ const purchasePoints = asyncHandler(async (req, res) => {
   const totalPointsToAdd = basePoints + bonusPoints;
   const totalCost = selectedPackage.cost;
 
-  // TODO: STRIPE PAYMENT INTEGRATION
-  // When implementing Stripe, replace this section with:
+  // Create a server-side transaction and redirect to Stripe Checkout
+  const amountCents = Math.round(totalCost * 100);
 
-  /* STRIPE IMPLEMENTATION EXAMPLE:
+  // Create pending PointsTransaction
+  const tx = await PointsTransaction.create({
+    user: userId,
+    packageId: selectedPackage.id,
+    packagePoints: basePoints,
+    bonusPoints: bonusPoints || 0,
+    totalPoints: totalPointsToAdd,
+    amount: amountCents,
+    currency: config.currency || "EUR",
+    status: "pending",
+  });
 
-  const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+  // Build metadata so webhook can reconcile
+  const metadata = {
+    pointsTransactionId: tx._id.toString(),
+    userId: userId.toString(),
+    packageId: selectedPackage.id.toString(),
+  };
 
+  // Ask PaymentService to create a Checkout session for this transaction
+  const sessionResult = await PaymentService.createCheckoutSessionForPoints(
+    userId,
+    {
+      amountCents,
+      currency: config.currency,
+      packageName: `${selectedPackage.points} Points${selectedPackage.bonusPoints ? ` (+${selectedPackage.bonusPoints} bonus)` : ""}`,
+      // Include the CHECKOUT_SESSION_ID placeholder so Stripe will replace it
+      // with the actual session id when redirecting to the success URL. The
+      // frontend expects a `session_id` query parameter to poll the status.
+      successUrl: `${process.env.FRONTEND_URL}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${process.env.FRONTEND_URL}/payments/cancel`,
+      metadata,
+    }
+  );
+
+  // Save Stripe session id to transaction for later reconciliation
+  tx.stripeSessionId = sessionResult.sessionId;
+  await tx.save();
+
+  // Debug logging to help trace checkout-session -> PointsTransaction linkage
   try {
-    // Create Stripe payment intent
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(totalCost * 100), // Stripe expects amount in cents
-      currency: config.currency.toLowerCase(), // 'eur'
-      metadata: {
-        userId: userId.toString(),
-        packageId: packageId.toString(),
-        basePoints: basePoints.toString(),
-        bonusPoints: bonusPoints.toString(),
-        userRole: userRole
-      },
-      description: `${basePoints} points package${bonusPoints > 0 ? ` (+${bonusPoints} bonus)` : ''}`
+    console.info("Points purchase initiated", {
+      txId: tx._id?.toString?.(),
+      stripeSessionId: sessionResult.sessionId,
+      sessionUrl: sessionResult.checkoutUrl,
+      rawSession: sessionResult.raw
+        ? { id: sessionResult.raw.id, metadata: sessionResult.raw.metadata }
+        : null,
     });
-
-    // Return payment intent client_secret to frontend for confirmation
-    return res.status(200).json(
-      new apiResponse(200, {
-        clientSecret: paymentIntent.client_secret,
-        packageDetails: {
-          packageId,
-          basePoints,
-          bonusPoints,
-          totalCost,
-          currency: config.currency
-        }
-      }, "Payment intent created successfully")
-    );
-
-  } catch (stripeError) {
-    throw new apiError(400, `Payment processing failed: ${stripeError.message}`);
+  } catch (e) {
+    // ignore logging errors
   }
 
-  */
-
-  // TEMPORARY: Simulating successful payment for development
-  // Remove this when Stripe is implemented
-  const paymentSuccess = true;
-
-  if (!paymentSuccess) {
-    throw new apiError(400, "Payment failed. Please try again.");
-  }
-
-  let user;
-  if (userRole === "provider") {
-    user = await Provider.findById(userId);
-  } else {
-    user = await User.findById(userId);
-  }
-
-  if (!user) {
-    throw new apiError(404, "User not found");
-  }
-
-  await user.addPoints(totalPointsToAdd);
-
-  // Record transaction in unified transaction system
-  try {
-    await TransactionService.createPointsPurchaseTransaction({
-      userId: user._id,
-      userType: userRole === "provider" ? "Provider" : "User",
-      amount: totalCost,
-      pointsPurchased: basePoints,
-      pointsRate: totalCost / basePoints,
-      previousBalance: user.points - totalPointsToAdd,
-      newBalance: user.points,
-      paymentMethod,
-      stripePaymentId: null, // No Stripe for simulated
-      gatewayFee: 0,
-      description: `Purchased ${basePoints} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus` : ""}`,
-      status: "completed",
-      completedAt: new Date(),
-    });
-  } catch (err) {
-    console.error("Failed to record transaction:", err);
-    // Do not fail main request if transaction logging fails
-  }
-
-  // Notify admin
-  try {
-    await NotificationService.notifyAllAdmins({
-      type: "points_purchase",
-      title: "Points Purchased",
-      message: `User ${user.fullname} purchased ${totalPointsToAdd} points for €${totalCost.toFixed(2)}.`,
-      relatedData: {
-        userId: user._id,
-      },
-    });
-  } catch (notificationError) {
-    console.error(
-      "Failed to send purchase notification to admin:",
-      notificationError
-    );
-    // Do not fail the main request if notification fails
-  }
-
+  // Return session URL so client can redirect
   return res.status(200).json(
     new apiResponse(
       200,
       {
-        userId: user._id,
-        newBalance: user.points,
-        packageId: packageId,
-        basePoints: basePoints,
-        bonusPoints: bonusPoints,
-        totalPointsAdded: totalPointsToAdd,
-        totalCost: totalCost,
-        paymentMethod: paymentMethod,
+        sessionUrl: sessionResult.checkoutUrl,
+        sessionId: sessionResult.sessionId,
       },
-      `Successfully purchased ${basePoints} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus points` : ""} for €${totalCost.toFixed(2)}`
+      "Redirect to Stripe Checkout"
     )
   );
 });
@@ -398,3 +348,79 @@ export {
   purchasePoints,
   transferPointsWithCommission,
 };
+
+// Endpoint to check purchase status by Stripe session id
+const getPurchaseStatus = asyncHandler(async (req, res) => {
+  const { sessionId } = req.query;
+
+  if (!sessionId) {
+    throw new apiError(400, "sessionId query parameter is required");
+  }
+
+  // Primary lookup: stored stripeSessionId
+  let tx = await PointsTransaction.findOne({
+    stripeSessionId: sessionId,
+  }).lean();
+
+  // Fallbacks: some integrations may store payment intent or save id differently
+  if (!tx) {
+    // Try matching against payment intent id
+    tx = await PointsTransaction.findOne({
+      stripePaymentIntentId: sessionId,
+    }).lean();
+  }
+
+  if (!tx) {
+    // Try matching by transaction _id (in case frontend passed the tx id accidentally)
+    try {
+      const possibleObjectId = sessionId;
+      // Only attempt ObjectId lookup if looks like a 24-char hex string
+      if (/^[a-fA-F0-9]{24}$/.test(possibleObjectId)) {
+        tx = await PointsTransaction.findById(possibleObjectId).lean();
+      }
+    } catch (err) {
+      // ignore
+    }
+  }
+
+  if (!tx) {
+    // Provide helpful debug info in logs to speed up troubleshooting
+    try {
+      console.warn(
+        "getPurchaseStatus: no PointsTransaction found for sessionId",
+        sessionId
+      );
+      const recent = await PointsTransaction.find({})
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean();
+      console.info(
+        "Recent PointsTransaction entries (for debugging):",
+        recent.map((r) => ({
+          id: r._id?.toString(),
+          stripeSessionId: r.stripeSessionId,
+          status: r.status,
+        }))
+      );
+    } catch (e) {}
+
+    return res
+      .status(404)
+      .json(new apiResponse(404, {}, "Transaction not found"));
+  }
+
+  // Return minimal info: status and totals
+  const user = await User.findById(tx.user).select("fullname points").lean();
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        { transaction: tx, user },
+        "Points purchase status fetched"
+      )
+    );
+});
+
+export { getPurchaseStatus };

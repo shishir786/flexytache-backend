@@ -12,7 +12,19 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "16kb" }));
+// Capture raw request body for routes that need exact raw payload (Stripe webhooks)
+// The `verify` option stores the raw buffer on `req.rawBody` before body parsers
+// convert it. This is required for `stripe.webhooks.constructEvent` signature
+// verification which needs the exact bytes sent by Stripe.
+app.use(
+  express.json({
+    limit: "16kb",
+    verify: (req, res, buf) => {
+      // store the raw buffer (Buffer) on the request for later use
+      req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(express.static("public"));
 // Also expose images under the API prefix so URLs like
@@ -48,6 +60,7 @@ import subscriptionRouter from "./subscriptions/subscription.routes.js";
 import transactionRouter from "./transactions/transaction.routes.js";
 import bookingRouter from "./userBookings/booking.routes.js";
 import userRouter from "./users/user.routes.js";
+import paymentHandleRouter from "./payment-handle/payment-handle.routes.js";
 
 const prefix = "/api/v1";
 
@@ -73,4 +86,5 @@ app.use(`${prefix}/transactions`, transactionRouter);
 app.use(`${prefix}/reports`, reportRouter);
 app.use(`${prefix}/conversations`, conversationRoutes);
 app.use(`${prefix}/messages`, messageRoutes);
+app.use(`${prefix}/payment`, paymentHandleRouter);
 export default app;

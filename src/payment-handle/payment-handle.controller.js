@@ -6,8 +6,8 @@ import apiResponse from "../utility/api-response.js";
 import asyncHandler from "../utility/async-handler.js";
 
 // --- Stripe ---
-const stripe = new Stripe(config.stripe_payment_gateway.stripe_secret_key);
-const webhook = config.stripe_payment_gateway.stripe_webhook_secret;
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const webhook = process.env.STRIPE_WEBHOOK_SECRET;
 
 // --- Connected Account + Onboarding ---
 const createConnectedAccountAndOnboardingLink = asyncHandler(
@@ -30,7 +30,7 @@ const createConnectedAccountAndOnboardingLink = asyncHandler(
 );
 
 const refreshOnboardingLink = asyncHandler(async (req, res) => {
-  const result = await PaymentService.updateOnboardingLinkIntoDb(req.user.id);
+  const result = await PaymentService.updateOnboardingLinkIntoDb(req.user._id);
 
   return res
     .status(200)
@@ -41,7 +41,7 @@ const refreshOnboardingLink = asyncHandler(async (req, res) => {
 
 // --- Payment Intent ---
 const createPaymentIntent = asyncHandler(async (req, res) => {
-  const userId = req.user.id;
+  const userId = req.user._id;
   const { price, eventId, description } = req.body;
 
   const result = await PaymentService.createPaymentIntent(userId, {
@@ -70,7 +70,7 @@ const getPaymentStatus = asyncHandler(async (req, res) => {
 
 // --- Checkout Session ---
 const createCheckoutSession = asyncHandler(async (req, res) => {
-  const userId = req.user.id;
+  const userId = req.user._id;
   const { price, eventId, ticketCount, description } = req.body;
 
   const result = await PaymentService.createCheckoutSessionForSubscription(
@@ -101,11 +101,27 @@ const handleWebhook = asyncHandler(async (req, res) => {
   let event;
 
   try {
-    if (!req.rawBody) {
-      throw new apiError(400, "Raw body not available");
+    // Prefer the raw buffer captured by the global JSON parser (req.rawBody).
+    // If bodyParser.raw() was used on this route it will set req.body to a Buffer
+    // — in that case use req.body. As a last resort, if an object is present
+    // we'll try to stringify it (this is fragile for signature verification,
+    // but avoids throwing when running in non-Stripe testing environments).
+    let payload = req.rawBody || req.body;
+
+    if (!payload) {
+      throw new apiError(
+        400,
+        "Raw body not available for webhook signature verification"
+      );
     }
 
-    event = stripe.webhooks.constructEvent(req.rawBody, signature, webhook);
+    // If payload is an object (already parsed), stringify to pass to constructEvent.
+    // constructEvent accepts either string or Buffer.
+    if (typeof payload !== "string" && !Buffer.isBuffer(payload)) {
+      payload = Buffer.from(JSON.stringify(payload));
+    }
+
+    event = stripe.webhooks.constructEvent(payload, signature, webhook);
   } catch (err) {
     throw new apiError(400, `Webhook Error: ${err.message}`);
   }
@@ -120,7 +136,7 @@ const handleWebhook = asyncHandler(async (req, res) => {
 // --- Payment History ---
 const findByMyPaymentHistory = asyncHandler(async (req, res) => {
   const result = await PaymentService.findByMyPaymentHistoryIntoDb(
-    req.user.id,
+    req.user._id,
     req.query
   );
 
@@ -145,7 +161,7 @@ const find_by_all_payment = asyncHandler(async (req, res) => {
 
 const payableEventPayment = asyncHandler(async (req, res) => {
   const result = await PaymentService.payableEventPaymentIntoDb(
-    req.user.id,
+    req.user._id,
     req.query
   );
 

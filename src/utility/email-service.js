@@ -225,7 +225,7 @@ Security Notice:
     const mailOptions = {
       from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
       to: email,
-      subject: "Password Reset Successful - Dalil Arehan",
+      subject: "Password Reset Successful - Flexitech",
       html: `
         <!DOCTYPE html>
         <html>
@@ -306,15 +306,15 @@ Security Notice:
               </ul>
             </div>
             <div class="footer">
-              <p>This is an automated email from Dalil Arehan</p>
-              <p>© ${new Date().getFullYear()} Dalil Arehan. All rights reserved.</p>
+              <p>This is an automated email from Flexitech</p>
+              <p>© ${new Date().getFullYear()} Flexitech. All rights reserved.</p>
             </div>
           </div>
         </body>
         </html>
       `,
       text: `
-Password Reset Successful - Dalil Arehan
+Password Reset Successful - Flexitech
 
 Hello ${userName}!
 
@@ -329,7 +329,7 @@ For your security, we recommend:
 - Enabling two-factor authentication if available
 - Logging out of all devices and logging back in
 
-© ${new Date().getFullYear()} Dalil Arehan. All rights reserved.
+© ${new Date().getFullYear()} Flexitech. All rights reserved.
       `,
     };
 
@@ -480,8 +480,8 @@ For your security, we recommend:
               <p>If you have any questions or concerns, please contact our support team.</p>
             </div>
             <div class="footer">
-              <p>This is an automated email from Dalil Arehan</p>
-              <p>© ${new Date().getFullYear()} Dalil Arehan. All rights reserved.</p>
+              <p>This is an automated email from Flexitech</p>
+              <p>© ${new Date().getFullYear()} Flexitech. All rights reserved.</p>
             </div>
           </div>
         </body>
@@ -508,7 +508,7 @@ Security Notice:
 - If the provider hasn't arrived, DO NOT share the OTP
 - If you have concerns, contact our support immediately
 
-© ${new Date().getFullYear()} Dalil Arehan. All rights reserved.
+© ${new Date().getFullYear()} Flexitech. All rights reserved.
       `,
     };
 
@@ -583,8 +583,8 @@ Security Notice:
               ${resolutionDetails}
             </div>
             <div class="footer">
-              <p>This is an automated email from Dalila Rehan</p>
-              <p>© ${new Date().getFullYear()} Dalila Rehan. All rights reserved.</p>
+              <p>This is an automated email from Flexitech</p>
+              <p>© ${new Date().getFullYear()} Flexitech. All rights reserved.</p>
             </div>
           </div>
         </body>
