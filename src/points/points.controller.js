@@ -124,16 +124,23 @@ const purchasePoints = asyncHandler(async (req, res) => {
   const amountCents = Math.round(totalCost * 100);
 
   // Create pending PointsTransaction
-  const tx = await PointsTransaction.create({
-    user: userId,
-    packageId: selectedPackage.id,
-    packagePoints: basePoints,
-    bonusPoints: bonusPoints || 0,
-    totalPoints: totalPointsToAdd,
-    amount: amountCents,
-    currency: config.currency || "EUR",
-    status: "pending",
-  });
+  let tx;
+  try {
+    tx = await PointsTransaction.create({
+      user: userId,
+      packageId: selectedPackage.id,
+      packagePoints: basePoints,
+      bonusPoints: bonusPoints || 0,
+      totalPoints: totalPointsToAdd,
+      amount: amountCents,
+      currency: config.currency || "EUR",
+      status: "pending",
+    });
+    console.info("PointsTransaction created:", tx._id?.toString());
+  } catch (err) {
+    console.error("Failed to create PointsTransaction:", err);
+    throw new apiError(500, "Failed to create Points transaction");
+  }
 
   // Build metadata so webhook can reconcile
   const metadata = {
@@ -143,40 +150,34 @@ const purchasePoints = asyncHandler(async (req, res) => {
   };
 
   // Ask PaymentService to create a Checkout session for this transaction
-  const sessionResult = await PaymentService.createCheckoutSessionForPoints(
-    userId,
-    {
-      amountCents,
-      currency: config.currency,
-      packageName: `${selectedPackage.points} Points${selectedPackage.bonusPoints ? ` (+${selectedPackage.bonusPoints} bonus)` : ""}`,
-      // Include the CHECKOUT_SESSION_ID placeholder so Stripe will replace it
-      // with the actual session id when redirecting to the success URL. The
-      // frontend expects a `session_id` query parameter to poll the status.
+  // Use the generic checkout session creator so we persist a payment record
+  // and include robust metadata that the webhook will use to reconcile.
+  const sessionResult =
+    await PaymentService.createCheckoutSessionForSubscription(userId, {
+      price: totalCost,
+      currency: config.currency || "EUR",
+      productName: `${selectedPackage.points} Points${selectedPackage.bonusPoints ? ` (+${selectedPackage.bonusPoints} bonus)` : ""}`,
+      description: `${selectedPackage.points} points${selectedPackage.bonusPoints ? ` + ${selectedPackage.bonusPoints} bonus` : ""}`,
+      metadata,
       successUrl: `${process.env.FRONTEND_URL}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${process.env.FRONTEND_URL}/payments/cancel`,
-      metadata,
-    }
-  );
+    });
 
-  // Save Stripe session id to transaction for later reconciliation
   tx.stripeSessionId = sessionResult.sessionId;
   await tx.save();
 
-  // Debug logging to help trace checkout-session -> PointsTransaction linkage
   try {
+    // Log only the fields we need for troubleshooting: tx id, stripe session id and checkout url
     console.info("Points purchase initiated", {
       txId: tx._id?.toString?.(),
       stripeSessionId: sessionResult.sessionId,
       sessionUrl: sessionResult.checkoutUrl,
-      rawSession: sessionResult.raw
-        ? { id: sessionResult.raw.id, metadata: sessionResult.raw.metadata }
-        : null,
+      metadata: sessionResult?.raw?.metadata || null,
     });
   } catch (e) {
-    // ignore logging errors
+    // ignore
   }
 
-  // Return session URL so client can redirect
   return res.status(200).json(
     new apiResponse(
       200,
@@ -197,7 +198,6 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
     throw new apiError(400, "Provider booking ID is required");
   }
 
-  // Import ProviderBooking model
   const { ProviderBooking } = await import(
     "../providerBookings/schema/providerBooking.model.js"
   );
@@ -210,7 +210,6 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
     throw new apiError(404, "Provider booking not found");
   }
 
-  // Check if user is authorized (must be the user or provider in the booking)
   const isUser = providerBooking.user._id.toString() === userId.toString();
   const isProvider =
     providerBooking.provider._id.toString() === userId.toString();
@@ -219,7 +218,6 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
     throw new apiError(403, "Not authorized to process this booking payment");
   }
 
-  // Check if points have already been transferred
   if (providerBooking.pointsTransferred) {
     throw new apiError(
       400,
@@ -227,7 +225,6 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
     );
   }
 
-  // Check if booking is completed
   if (!providerBooking.userCompleted || !providerBooking.providerCompleted) {
     throw new apiError(
       400,
@@ -236,7 +233,6 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
   }
 
   try {
-    // Use the model method to transfer points with commission
     await providerBooking.transferPoints();
 
     const responseData = {
@@ -266,79 +262,43 @@ const transferPointsWithCommission = asyncHandler(async (req, res) => {
 });
 
 const confirmPurchase = asyncHandler(async (req, res) => {
-  /* STRIPE IMPLEMENTATION:
-
-  const { paymentIntentId } = req.body;
+  // Accept either a Stripe session_id (from frontend redirect) or a paymentIntentId
+  const { sessionId, paymentIntentId } = req.body;
   const userId = req.user?._id;
-  const userRole = req.user?.role;
 
-  if (!paymentIntentId) {
-    throw new apiError(400, "Payment intent ID is required");
+  if (!sessionId && !paymentIntentId) {
+    throw new apiError(400, "sessionId or paymentIntentId is required");
   }
 
   try {
-    const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-
-    // Retrieve the payment intent from Stripe
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-
-    // Verify payment was successful
-    if (paymentIntent.status !== 'succeeded') {
-      throw new apiError(400, "Payment was not successful");
+    if (sessionId) {
+      // Use existing reconcile helper which retrieves the session and runs webhook logic
+      const result = await PaymentService.reconcileCheckoutSession(sessionId);
+      return res
+        .status(200)
+        .json(new apiResponse(200, { result }, "Purchase reconciled"));
     }
 
-    // Verify the payment belongs to this user
-    if (paymentIntent.metadata.userId !== userId.toString()) {
-      throw new apiError(403, "Payment does not belong to this user");
-    }
-
-    // Extract package details from metadata
-    const packageId = parseInt(paymentIntent.metadata.packageId);
-    const basePoints = parseInt(paymentIntent.metadata.basePoints);
-    const bonusPoints = parseInt(paymentIntent.metadata.bonusPoints);
-    const totalPointsToAdd = basePoints + bonusPoints;
-
-    // Add points to user account
-    let user;
-    if (userRole === "provider") {
-      user = await Provider.findById(userId);
-    } else {
-      user = await User.findById(userId);
-    }
-
-    if (!user) {
-      throw new apiError(404, "User not found");
-    }
-
-    await user.addPoints(totalPointsToAdd);
-
-    return res.status(200).json(
-      new apiResponse(
-        200,
-        {
-          userId: user._id,
-          newBalance: user.points,
-          packageId: packageId,
-          basePoints: basePoints,
-          bonusPoints: bonusPoints,
-          totalPointsAdded: totalPointsToAdd,
-          paymentIntentId: paymentIntentId,
-        },
-        `Successfully confirmed purchase: ${basePoints} points${bonusPoints > 0 ? ` + ${bonusPoints} bonus points` : ""}`
-      )
+    // If paymentIntentId is provided, ask PaymentService to retrieve/verify it.
+    // PaymentService may not implement retrieve by payment intent; as a fallback
+    // we'll attempt to reconcile by treating the id as session id as well.
+    const result =
+      await PaymentService.reconcileCheckoutSession(paymentIntentId);
+    return res
+      .status(200)
+      .json(
+        new apiResponse(
+          200,
+          { result },
+          "Purchase reconciled via paymentIntentId"
+        )
+      );
+  } catch (err) {
+    throw new apiError(
+      500,
+      `Payment confirmation failed: ${err.message || err}`
     );
-
-  } catch (stripeError) {
-    throw new apiError(400, `Payment confirmation failed: ${stripeError.message}`);
   }
-
-  */
-
-  // TEMPORARY: This endpoint is not active until Stripe is implemented
-  throw new apiError(
-    501,
-    "Payment confirmation endpoint not yet implemented. Use /purchase for development."
-  );
 });
 
 export {

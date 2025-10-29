@@ -5,40 +5,37 @@ import path from "path";
 
 const app = express();
 
+// 🧠 CORS setup
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN,
+    origin: true,
     credentials: true,
   })
 );
 
-// Capture raw request body for routes that need exact raw payload (Stripe webhooks)
-// The `verify` option stores the raw buffer on `req.rawBody` before body parsers
-// convert it. This is required for `stripe.webhooks.constructEvent` signature
-// verification which needs the exact bytes sent by Stripe.
+// 🧠 JSON parser (keep rawBody for Stripe)
 app.use(
   express.json({
     limit: "16kb",
     verify: (req, res, buf) => {
-      // store the raw buffer (Buffer) on the request for later use
       req.rawBody = buf;
     },
   })
 );
+
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
-app.use(express.static("public"));
-// Also expose images under the API prefix so URLs like
-// GET /api/v1/images/<filename> work for clients using that path.
+
+// 🧠 Static files
 app.use(
   "/api/v1/images",
   express.static(path.join(process.cwd(), "public", "images"))
 );
 
-// (No /api/v1/photos route) Images are exposed via /api/v1/images
-
 app.use(cookieParser());
 
-// todo: routes
+// 🧠 Routes
+const prefix = "/api/v1";
+
 import adminRouter from "./admin/admin.routes.js";
 import authRoutes from "./auth/auth.routes.js";
 import blogsRouter from "./blogs/blogs.routes.js";
@@ -62,9 +59,6 @@ import bookingRouter from "./userBookings/booking.routes.js";
 import userRouter from "./users/user.routes.js";
 import paymentHandleRouter from "./payment-handle/payment-handle.routes.js";
 
-const prefix = "/api/v1";
-
-// info: routes declaration
 app.use(`${prefix}/admin`, adminRouter);
 app.use(`${prefix}/auth`, authRoutes);
 app.use(`${prefix}/users`, userRouter);
@@ -87,4 +81,5 @@ app.use(`${prefix}/reports`, reportRouter);
 app.use(`${prefix}/conversations`, conversationRoutes);
 app.use(`${prefix}/messages`, messageRoutes);
 app.use(`${prefix}/payment`, paymentHandleRouter);
+
 export default app;

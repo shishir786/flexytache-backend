@@ -71,15 +71,13 @@ const getPaymentStatus = asyncHandler(async (req, res) => {
 // --- Checkout Session ---
 const createCheckoutSession = asyncHandler(async (req, res) => {
   const userId = req.user._id;
-  const { price, eventId, ticketCount, description } = req.body;
+  const { price, pointId } = req.body;
 
   const result = await PaymentService.createCheckoutSessionForSubscription(
     userId,
     {
       price,
-      eventId,
-      ticketCount,
-      description,
+      pointId,
     }
   );
 

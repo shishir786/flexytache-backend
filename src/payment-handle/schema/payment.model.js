@@ -1,7 +1,7 @@
 // payment.model.js
 
 import mongoose, { Schema, model } from "mongoose";
-import { payment_method, payment_status } from "../payment-handle.constant";
+import { payment_method, payment_status } from "../payment-handle.constant.js";
 
 const TPaymentGateWaySchema = new Schema(
   {
