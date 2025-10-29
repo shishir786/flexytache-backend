@@ -26,6 +26,12 @@ const TPaymentGateWaySchema = new Schema(
       type: String,
       unique: true,
     },
+    userType: {
+      type: String,
+      enum: ["User", "Provider"],
+      default: "User",
+      index: true,
+    },
     paymentmethod: {
       type: String,
       enum: {

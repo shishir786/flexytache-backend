@@ -3,6 +3,11 @@ import bodyParser from "body-parser";
 import paymentController from "./payment-handle.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
+// NOTE: This debug route is temporary and intended to help local/dev reconciliation
+// of Stripe Checkout sessions. It triggers server-side reconciliation of a
+// session id by calling PaymentService.reconcileCheckoutSession(sessionId).
+// Keep it protected (verifyJWT) so only authenticated users can call it.
+
 const router = express.Router();
 
 /*
@@ -66,6 +71,7 @@ router.get(
   verifyJWT,
   paymentController.findByMyPaymentHistory
 );
+// (debug endpoints removed)
 
 // Completed past events
 router.get(

@@ -32,7 +32,11 @@ const getSubscriptionPricing = asyncHandler(async (req, res) => {
 
 // Subscribe a user to premium membership
 const subscribeToPremium = asyncHandler(async (req, res) => {
-  const { paymentMethod = "stripe", paymentReference } = req.body;
+  // No request body required — always use Stripe Checkout for subscription purchases.
+  // Frontend should simply call this endpoint (POST) with the authenticated user
+  // and the server will create a Stripe Checkout session and return the URL.
+  const paymentMethod = "stripe";
+  let paymentReference = null;
   const userId = req.user._id;
   const userType = req.user.role; // "user" or "provider"
 
@@ -81,7 +85,7 @@ const subscribeToPremium = asyncHandler(async (req, res) => {
   //
   // ===============================================================================
 
-  // Create subscription record
+  // Create subscription record in DB but mark as pending until Stripe confirms
   const userModel = userType === "user" ? "User" : "Provider";
   const startDate = new Date();
   const endDate = new Date(
@@ -94,11 +98,11 @@ const subscribeToPremium = asyncHandler(async (req, res) => {
     userType: userType,
     startDate: startDate,
     endDate: endDate,
-    status: "active", // TODO: Change to "pending" until Stripe payment confirms
+    status: "pending", // will be set to active after webhook confirmation
     amount: config.monthlyPrice,
     currency: config.currency,
     paymentMethod: paymentMethod,
-    paymentReference: paymentReference,
+    paymentReference: null,
     configSnapshot: {
       monthlyPrice: config.monthlyPrice,
       durationDays: config.durationDays,
@@ -106,88 +110,57 @@ const subscribeToPremium = asyncHandler(async (req, res) => {
     },
   });
 
-  // Update user's premium membership status
-  const UserModel = userType === "user" ? User : Provider;
-  const user = await UserModel.findById(userId);
-  await user.activatePremiumMembership(endDate, subscription._id);
-
-  // Create transaction for subscription purchase (after user is loaded)
-  try {
-    await TransactionService.createSubscriptionTransaction({
-      userId: user._id,
-      userType: userType === "provider" ? "Provider" : "User",
-      amount: config.monthlyPrice,
-      subscriptionId: subscription._id,
-      planType: config.planType || "premium", // fallback if not present
-      duration: config.durationDays,
-      startDate,
-      endDate,
-      paymentMethod,
-      stripePaymentId: null, // Not used in simulated/dev mode
-      gatewayFee: 0,
-      description: `Purchased premium subscription (${config.durationDays} days)`,
-      status: "completed",
-      completedAt: new Date(),
-    });
-  } catch (err) {
-    console.error("Failed to record subscription transaction:", err);
-    // Do not fail main request if transaction logging fails
-  }
-
-  // Notify admin of new subscription
-  try {
-    await NotificationService.notifyAllAdmins({
-      type: "subscription_purchase",
-      title: "🛡️ Premium Subscription Purchased",
-      message: `User ${user.fullname} purchased a premium subscription for €${config.monthlyPrice.toFixed(2)} (${config.durationDays} days).`,
-      relatedData: {
-        userId: user._id,
-        subscriptionId: subscription._id,
-      },
-    });
-  } catch (notificationError) {
-    console.error(
-      "Failed to send subscription notification to admin:",
-      notificationError
+  // Create a Stripe Checkout Session for a recurring subscription via payment-handle
+  const PaymentService = await import(
+    "../payment-handle/payment-handle.service.js"
+  );
+  const session =
+    await PaymentService.default.createCheckoutSessionForStripeSubscription(
+      userId,
+      {
+        priceValue: config.monthlyPrice,
+        currency: config.currency,
+        productName: `Premium Subscription (${userType})`,
+        successUrl: `${process.env.FRONTEND_URL}/subscriptions/success`,
+        cancelUrl: `${process.env.FRONTEND_URL}/subscriptions/cancel`,
+        metadata: {
+          subscriptionId: subscription._id.toString(),
+          userType: userType,
+        },
+      }
     );
-    // Do not fail the main request if notification fails
-  }
 
-  // 🎉 FIRST SUBSCRIPTION BONUS: Add +10 points for users on their first subscription
-  if (userType === "user") {
-    // Check if this is the user's first-ever subscription (any status)
-    const subscriptionCount = await Subscription.countDocuments({
-      user: userId,
-      userModel: "User",
+  // Defensive logging: ensure we have a useful return even if the helper
+  // returns a slightly different shape (some helpers return { checkoutUrl } or
+  // { checkoutUrl: session.url, sessionId: session.id, raw: { id, metadata } }).
+  try {
+    console.info("subscribeToPremium: stripe session result:", {
+      session,
     });
+  } catch (e) {}
 
-    // Only award bonus if this is truly the first subscription
-    if (subscriptionCount === 1) {
-      const bonusPoints = 10;
-      await user.addPoints(bonusPoints);
-      console.log(
-        `🎉 First subscription bonus: Added ${bonusPoints} points to user ${user.fullname} (${user.email})`
-      );
+  // Prefer explicit fields, fall back to raw values if needed
+  const returnedSessionId =
+    session?.sessionId || session?.raw?.id || session?.id || null;
+  const returnedSessionUrl =
+    session?.checkoutUrl ||
+    session?.checkout_url ||
+    session?.raw?.url ||
+    (returnedSessionId
+      ? `https://checkout.stripe.com/pay/${returnedSessionId}`
+      : null);
 
-      // Add bonus info to response (optional)
-      subscription._doc.firstSubscriptionBonus = {
-        pointsAwarded: bonusPoints,
-        message:
-          "Congratulations! You earned 10 bonus points for your first premium subscription!",
-      };
-    }
-  }
-
-  // Populate subscription for response
-  await subscription.populate("user", "fullname email");
+  // Save Stripe session id (use as paymentReference) and return session URL
+  subscription.paymentReference = returnedSessionId;
+  await subscription.save();
 
   return res
-    .status(201)
+    .status(200)
     .json(
       new apiResponse(
-        201,
-        subscription,
-        "Premium subscription activated successfully"
+        200,
+        { sessionUrl: returnedSessionUrl, sessionId: returnedSessionId },
+        "Redirect to Stripe Checkout to complete subscription"
       )
     );
 });

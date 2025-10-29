@@ -20,6 +20,7 @@ import {
   getMyPayoutHistory,
   // Provider payment account functions
   getPaymentAccounts,
+  createProviderStripeOnboard,
   getPaymentSettings,
   getPayoutRequestDetails,
   getPayoutStats,
@@ -142,6 +143,9 @@ router.route("/:payoutId/cancel").delete(verifyJWT, cancelWithdrawalRequest);
 // Provider payment account management (with provider auth)
 router.route("/payment-accounts").get(verifyJWT, getPaymentAccounts);
 router.route("/payment-accounts").post(verifyJWT, addPaymentAccount);
+router
+  .route("/payment-accounts/stripe/onboard")
+  .post(verifyJWT, createProviderStripeOnboard);
 router
   .route("/payment-accounts/:accountId")
   .patch(verifyJWT, updatePaymentAccount);

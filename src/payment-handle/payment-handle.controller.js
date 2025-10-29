@@ -99,11 +99,6 @@ const handleWebhook = asyncHandler(async (req, res) => {
   let event;
 
   try {
-    // Prefer the raw buffer captured by the global JSON parser (req.rawBody).
-    // If bodyParser.raw() was used on this route it will set req.body to a Buffer
-    // — in that case use req.body. As a last resort, if an object is present
-    // we'll try to stringify it (this is fragile for signature verification,
-    // but avoids throwing when running in non-Stripe testing environments).
     let payload = req.rawBody || req.body;
 
     if (!payload) {
@@ -113,8 +108,6 @@ const handleWebhook = asyncHandler(async (req, res) => {
       );
     }
 
-    // If payload is an object (already parsed), stringify to pass to constructEvent.
-    // constructEvent accepts either string or Buffer.
     if (typeof payload !== "string" && !Buffer.isBuffer(payload)) {
       payload = Buffer.from(JSON.stringify(payload));
     }

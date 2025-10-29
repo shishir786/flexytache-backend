@@ -9,6 +9,7 @@ import TransactionService from "../transactions/transaction.service.js";
 import NotificationService from "../notifications/notification.service.js";
 import app from "../app.js";
 import paymentgateways from "./schema/payment.model.js";
+import { Payout } from "../payouts/schema/payout.model.js";
 import mongoose from "mongoose";
 
 // Load environment variables (safe to call multiple times)
@@ -28,6 +29,92 @@ const stripe = new Stripe(stripeSecret || "");
 const createNewStripeAccountAndLink = async (email, userId) => {
   let account;
   try {
+    // Handle PaymentIntent / Charge succeeded events to auto-complete Payouts
+    if (
+      event.type === "payment_intent.succeeded" ||
+      event.type === "charge.succeeded"
+    ) {
+      const obj = event.data.object;
+      // Determine payment intent id
+      const paymentIntentId = obj.id || obj.payment_intent || obj.paymentIntent;
+
+      // Try to find payout by metadata payoutId first
+      let payout = null;
+      const payoutIdFromMeta =
+        obj.metadata?.payoutId || obj.metadata?.payout_id;
+      if (payoutIdFromMeta) {
+        try {
+          payout = await Payout.findById(payoutIdFromMeta);
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      if (!payout && paymentIntentId) {
+        payout = await Payout.findOne({
+          stripePaymentIntentId: paymentIntentId,
+        });
+      }
+
+      if (payout) {
+        if (payout.status !== "completed") {
+          payout.status = "completed";
+          payout.completedDate = new Date();
+          payout.stripePaymentIntentId =
+            paymentIntentId || payout.stripePaymentIntentId;
+          await payout.save();
+
+          // Notify provider
+          try {
+            await NotificationService.createProviderNotification(
+              payout.providerId,
+              "withdrawal_approved",
+              {
+                title: "Withdrawal Completed",
+                message: `Your withdrawal request of ${payout.requestedPoints} points has been processed successfully.`,
+                priority: "high",
+                relatedData: {
+                  payoutId: payout._id,
+                  amountInEuros: payout.amountInEuros,
+                  stripePaymentIntentId: payout.stripePaymentIntentId,
+                },
+              }
+            );
+          } catch (notifyErr) {
+            console.error(
+              "Failed to notify provider after payout webhook:",
+              notifyErr
+            );
+          }
+
+          // Update provider payouts tally and create transaction record
+          try {
+            await Provider.findByIdAndUpdate(payout.providerId, {
+              $inc: { payouts: payout.requestedPoints },
+            });
+
+            await TransactionService.createPayoutTransaction({
+              providerId: payout.providerId,
+              amountInEuros: payout.amountInEuros,
+              requestedPoints: payout.requestedPoints,
+              pointToEuroRate: payout.pointToEuroRate,
+              payoutId: payout._id,
+              adminId: null,
+              description: `Payout processed for ${payout.requestedPoints} points via Stripe webhook`,
+              status: "completed",
+              completedAt: payout.completedDate || new Date(),
+            });
+          } catch (txErr) {
+            console.error(
+              "Failed to record payout transaction from webhook:",
+              txErr
+            );
+          }
+        }
+
+        return { handled: true };
+      }
+    }
     account = await stripe.accounts.create({
       type: "express",
       email,
@@ -206,15 +293,31 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
       throw new apiError(400, "Valid user ID is required", "");
     }
 
-    const user = await User.findOne(
+    // Resolve the id against both User and Provider collections so a
+    // subscription created by a provider or a regular user is accepted.
+    let user = await User.findOne(
       { _id: userId },
       { stripeAccountId: 1, email: 1 }
     )
       .lean()
       .session(session);
+    let userType = "User";
 
     if (!user) {
-      throw new apiError(404, "User not found or not verified", "");
+      const provider = await Provider.findOne(
+        { _id: userId },
+        { stripeAccountId: 1, email: 1 }
+      )
+        .lean()
+        .session(session);
+      if (provider) {
+        user = provider;
+        userType = "Provider";
+      }
+    }
+
+    if (!user) {
+      throw new apiError(404, "User or Provider not found or not verified", "");
     }
 
     // Ensure metadata values are strings (Stripe requires string values)
@@ -228,6 +331,8 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
     });
     // Always include userId as string
     safeMetadata.userId = userId?.toString?.() || String(userId);
+    // Include resolved userType so downstream systems can distinguish provider vs user
+    safeMetadata.userType = userType || "User";
 
     // ✅ Create Stripe checkout session
     const sessionStripe = await stripe.checkout.sessions.create({
@@ -265,6 +370,7 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
       currency: sessionStripe.currency,
       sessionId: sessionStripe.id,
       userId,
+      userType,
       payment_method: sessionStripe.payment_method_types[0],
       payment_status: sessionStripe.payment_status,
       price,
@@ -297,6 +403,93 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
       503,
       `Checkout service unavailable: ${error.message || "Unknown error"}`,
       ""
+    );
+  }
+};
+
+// Create a Checkout Session specifically for Stripe recurring subscriptions
+const createCheckoutSessionForStripeSubscription = async (
+  userId,
+  {
+    priceValue, // in main currency units (e.g., 4.99)
+    currency = "EUR",
+    productName = "Premium Subscription",
+    successUrl,
+    cancelUrl,
+    metadata = {},
+    interval = "month",
+    intervalCount = 1,
+  }
+) => {
+  try {
+    // Ensure metadata values are strings
+    const safeMetadata = {};
+    Object.entries(metadata || {}).forEach(([k, v]) => {
+      try {
+        safeMetadata[k] = typeof v === "string" ? v : String(v);
+      } catch (e) {
+        safeMetadata[k] = "";
+      }
+    });
+    safeMetadata.userId = userId?.toString?.() || String(userId);
+
+    // Build a subscription-style price_data for Checkout
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price_data: {
+            currency: (currency || "EUR").toLowerCase(),
+            product_data: { name: productName },
+            recurring: { interval: interval, interval_count: intervalCount },
+            unit_amount: Math.round((priceValue || 0) * 100),
+          },
+          quantity: 1,
+        },
+      ],
+      mode: "subscription",
+      metadata: safeMetadata,
+      success_url:
+        successUrl ||
+        `${process.env.FRONTEND_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: cancelUrl || `${process.env.FRONTEND_URL}/payment-cancel`,
+    });
+
+    // Persist minimal payment record for reconciliation
+    try {
+      await paymentgateways.findOneAndUpdate(
+        { sessionId: session.id },
+        {
+          $set: {
+            sessionId: session.id,
+            userId: safeMetadata.userId || null,
+            payment_status: session.payment_status || "unpaid",
+            price: priceValue || 0,
+            currency: session.currency,
+            payable_email: session.customer_details?.email || "",
+            payable_name: session.customer_details?.name || "",
+            userType: safeMetadata.userType || "User",
+          },
+        },
+        { new: true, upsert: true }
+      );
+    } catch (e) {
+      console.warn(
+        "Failed to create payment record for subscription session",
+        e
+      );
+    }
+
+    return {
+      checkoutUrl: session.url,
+      sessionId: session.id,
+      raw: { id: session.id, metadata: session.metadata },
+    };
+  } catch (err) {
+    console.error("createCheckoutSessionForStripeSubscription error:", err);
+    throw new apiError(
+      502,
+      `Failed to create subscription checkout session: ${err?.message || String(err)}`
     );
   }
 };
@@ -381,6 +574,160 @@ const handleWebhookIntoDb = async (event) => {
         );
       } catch (e) {}
 
+      // If this was a subscription Checkout session, reconcile subscription now
+      if (
+        stripeSession.mode === "subscription" ||
+        stripeSession.metadata?.subscriptionId
+      ) {
+        try {
+          const { Subscription } = await import(
+            "../subscriptions/schema/subscription.model.js"
+          );
+
+          const subscriptionId = stripeSession.metadata?.subscriptionId;
+          let sub = null;
+          if (subscriptionId) {
+            sub = await Subscription.findById(subscriptionId);
+          }
+
+          if (!sub) {
+            // try lookup by session id
+            sub = await Subscription.findOne({
+              paymentReference: stripeSession.id,
+            });
+          }
+
+          if (sub) {
+            if (sub.status !== "active") {
+              sub.status = "active";
+              sub.paymentReference = stripeSession.id;
+              sub.stripeSubscriptionId =
+                stripeSession.subscription || sub.stripeSubscriptionId;
+              await sub.save();
+
+              const UserModel = sub.userType === "user" ? User : Provider;
+              const user = await UserModel.findById(sub.user);
+              if (user) {
+                await user.activatePremiumMembership(sub.endDate, sub._id);
+
+                // Ensure payment record reflects the successful subscription checkout
+                try {
+                  const pg = await paymentgateways.findOneAndUpdate(
+                    { sessionId: stripeSession.id },
+                    {
+                      $set: {
+                        userId:
+                          sub.user || stripeSession.metadata?.userId || null,
+                        payable_name:
+                          stripeSession.customer_details?.name || "",
+                        payable_email:
+                          stripeSession.customer_details?.email || "",
+                        payment_intent:
+                          stripeSession.payment_intent ||
+                          sub.stripeSubscriptionId ||
+                          null,
+                        payment_status: stripeSession.payment_status || "paid",
+                        country:
+                          stripeSession.customer_details?.address?.country ||
+                          "",
+                      },
+                    },
+                    { new: true, upsert: true }
+                  );
+                  console.info(
+                    "paymentgateways upsert (subscription webhook):",
+                    {
+                      sessionId: stripeSession.id,
+                      doc: pg
+                        ? {
+                            _id: pg._id,
+                            payment_status: pg.payment_status,
+                            userId: pg.userId,
+                          }
+                        : null,
+                    }
+                  );
+                } catch (err) {
+                  console.error(
+                    "Failed to update paymentgateways for subscription webhook:",
+                    err
+                  );
+                }
+
+                // create transaction
+                try {
+                  await TransactionService.createSubscriptionTransaction({
+                    userId: user._id,
+                    userType: sub.userType === "provider" ? "Provider" : "User",
+                    amount: sub.amount,
+                    subscriptionId: sub._id,
+                    planType: sub.configSnapshot?.planType || "premium",
+                    duration: sub.configSnapshot?.durationDays || null,
+                    startDate: sub.startDate,
+                    endDate: sub.endDate,
+                    paymentMethod: "stripe",
+                    stripePaymentId:
+                      stripeSession.subscription ||
+                      stripeSession.payment_intent,
+                    gatewayFee: 0,
+                    description: `Purchased premium subscription (${sub.configSnapshot?.durationDays || "n/a"} days)`,
+                    status: "completed",
+                    completedAt: new Date(),
+                  });
+                } catch (err) {
+                  console.error(
+                    "Failed to create subscription transaction after webhook:",
+                    err
+                  );
+                }
+
+                // notify admins
+                try {
+                  await NotificationService.notifyAllAdmins({
+                    type: "subscription_purchase",
+                    title: "🛡️ Premium Subscription Activated",
+                    message: `User ${user.fullname} activated subscription (${sub._id}).`,
+                    relatedData: { userId: user._id, subscriptionId: sub._id },
+                  });
+                } catch (err) {
+                  console.error(
+                    "Failed to notify admins after subscription activation:",
+                    err
+                  );
+                }
+
+                // First subscription bonus for users
+                if (sub.userType === "user") {
+                  try {
+                    const subscriptionCount = await Subscription.countDocuments(
+                      { user: sub.user, userModel: "User" }
+                    );
+                    if (subscriptionCount === 1) {
+                      await user.addPoints(10);
+                      console.log(
+                        `🎉 First subscription bonus awarded to ${user.email}`
+                      );
+                    }
+                  } catch (err) {
+                    console.error(
+                      "Failed to award first subscription bonus:",
+                      err
+                    );
+                  }
+                }
+              }
+            }
+            return { handled: true };
+          }
+        } catch (err) {
+          console.error(
+            "Error reconciling subscription from checkout session:",
+            err
+          );
+          // fallthrough to points handling when subscription reconciliation fails
+        }
+      }
+
       // Prefer explicit metadata pointer but fall back to finding by session id
       const txId = stripeSession?.metadata?.pointsTransactionId;
       let tx = null;
@@ -408,22 +755,37 @@ const handleWebhookIntoDb = async (event) => {
           // Update or create a payment record with the details reported by Stripe.
           // Do NOT pass the Stripe session object as the Mongoose transaction
           // session (that caused errors before). No mongoose session is used here.
+          // Use sessionId as the canonical upsert key. Including userId in the
+          // query can cause mismatches if the stored userId type differs
+          // between session creation and webhook processing.
           const recordedPayment = await paymentgateways.findOneAndUpdate(
-            {
-              userId: stripeSession.metadata?.userId || null,
-              sessionId: stripeSession.id,
-            },
+            { sessionId: stripeSession.id },
             {
               $set: {
+                userId: stripeSession.metadata?.userId || null,
                 payable_name: stripeSession.customer_details?.name || "",
                 payable_email: stripeSession.customer_details?.email || "",
                 payment_intent: stripeSession.payment_intent,
-                payment_status: stripeSession.payment_status,
+                payment_status: stripeSession.payment_status || "paid",
                 country: stripeSession.customer_details?.address?.country || "",
               },
             },
             { new: true, upsert: true }
           );
+
+          // Log what was written so we can debug unpaid vs paid mismatches
+          try {
+            console.info("paymentgateways upsert (webhook-create):", {
+              sessionId: stripeSession.id,
+              doc: recordedPayment
+                ? {
+                    _id: recordedPayment._id,
+                    payment_status: recordedPayment.payment_status,
+                    userId: recordedPayment.userId,
+                  }
+                : null,
+            });
+          } catch (e) {}
 
           if (!recordedPayment) {
             console.warn(
@@ -523,22 +885,34 @@ const handleWebhookIntoDb = async (event) => {
 
       // Update or create a payment record (ensure payment_status reflects Stripe)
       try {
-        await paymentgateways.findOneAndUpdate(
-          {
-            userId: tx.user || stripeSession.metadata?.userId || null,
-            sessionId: stripeSession.id,
-          },
+        // Ensure we update the same payment document keyed by sessionId only.
+        const updatedPayment = await paymentgateways.findOneAndUpdate(
+          { sessionId: stripeSession.id },
           {
             $set: {
+              userId: tx.user || stripeSession.metadata?.userId || null,
               payable_name: stripeSession.customer_details?.name || "",
               payable_email: stripeSession.customer_details?.email || "",
               payment_intent: stripeSession.payment_intent,
-              payment_status: stripeSession.payment_status,
+              payment_status: stripeSession.payment_status || "paid",
               country: stripeSession.customer_details?.address?.country || "",
             },
           },
           { new: true, upsert: true }
         );
+
+        try {
+          console.info("paymentgateways upsert (webhook-update):", {
+            sessionId: stripeSession.id,
+            doc: updatedPayment
+              ? {
+                  _id: updatedPayment._id,
+                  payment_status: updatedPayment.payment_status,
+                  userId: updatedPayment.userId,
+                }
+              : null,
+          });
+        } catch (e) {}
       } catch (err) {
         console.warn(
           "Failed to ensure payment record is updated for session",
@@ -688,7 +1062,10 @@ const reconcileCheckoutSession = async (sessionId) => {
 export default {
   createConnectedAccountAndOnboardingLinkIntoDb,
   updateOnboardingLinkIntoDb,
+  // legacy name kept for backward compatibility
   createCheckoutSessionForSubscription,
+  // new explicit export used by subscription controller
+  createCheckoutSessionForStripeSubscription,
   createCheckoutSessionForPoints,
   handleWebhookIntoDb,
   reconcileCheckoutSession,

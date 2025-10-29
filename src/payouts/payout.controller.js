@@ -1,5 +1,6 @@
 import { AdminSettings } from "../admin/schema/adminSettings.model.js";
 import NotificationService from "../notifications/notification.service.js";
+import Stripe from "stripe";
 import { Provider } from "../users/schema/provider.model.js";
 import { ProviderPaymentAccount } from "../users/schema/providerPaymentAccount.model.js";
 import apiError from "../utility/api-error.js";
@@ -76,6 +77,28 @@ const requestWithdrawal = asyncHandler(async (req, res) => {
       400,
       `No ${paymentMethod} payment account found. Please add and verify your payment account first.`
     );
+  }
+
+  // Additional enforcement for Stripe accounts: require a connected
+  // stripeAccountId and verification before allowing withdrawal requests.
+  if (paymentMethod === "stripe") {
+    const stripeAccountId = paymentAccount.accountDetails?.stripeAccountId;
+    const connectStatus = paymentAccount.accountDetails?.stripeConnectStatus;
+    const verifiedFlag = paymentAccount.verificationStatus === "verified";
+
+    if (!stripeAccountId) {
+      throw new apiError(
+        400,
+        "Stripe account not found on your payment account. Please add and onboard your Stripe account first."
+      );
+    }
+
+    if (!verifiedFlag && connectStatus !== "verified") {
+      throw new apiError(
+        400,
+        "Your Stripe account is not verified yet. Complete Stripe onboarding before requesting a payout."
+      );
+    }
   }
 
   if (!paymentAccount.isReadyForWithdrawal()) {
@@ -316,6 +339,90 @@ const addPaymentAccount = asyncHandler(async (req, res) => {
         201,
         paymentAccount.getSafeDetails(),
         "Payment account added successfully and is ready for withdrawals."
+      )
+    );
+});
+
+/**
+ * @desc Create a Stripe Express connected account and onboarding link for provider
+ * @route POST /api/payouts/payment-accounts/stripe/onboard
+ * @access Private (Provider only)
+ */
+const createProviderStripeOnboard = asyncHandler(async (req, res) => {
+  const providerId = req.user._id;
+
+  const provider = await Provider.findById(providerId).select("email fullname");
+  if (!provider) throw new apiError(404, "Provider not found");
+
+  const stripe = new Stripe(process.env.STRIPE_SECRET, {
+    apiVersion: "2022-11-15",
+  });
+
+  // Create connected account (Express)
+  let account;
+  try {
+    account = await stripe.accounts.create({
+      type: "express",
+      email: provider.email,
+      country: "US",
+      capabilities: {
+        card_payments: { requested: true },
+        transfers: { requested: true },
+      },
+      business_type: "individual",
+      settings: { payouts: { schedule: { interval: "manual" } } },
+    });
+  } catch (err) {
+    console.error("Failed to create Stripe connected account:", err);
+    throw new apiError(
+      502,
+      `Failed to create Stripe account: ${err?.message || err}`
+    );
+  }
+
+  // Create onboarding link
+  let accountLink;
+  try {
+    accountLink = await stripe.accountLinks.create({
+      account: account.id,
+      refresh_url: `${process.env.ONBOARDING_REFRESH_URL || process.env.FRONTEND_URL}/onboard/refresh?accountId=${account.id}`,
+      return_url: process.env.ONBOARDING_RETURN_URL || process.env.FRONTEND_URL,
+      type: "account_onboarding",
+    });
+  } catch (err) {
+    console.error("Failed to create Stripe account link:", err);
+    throw new apiError(
+      502,
+      `Failed to create onboarding link: ${err?.message || err}`
+    );
+  }
+
+  // Persist ProviderPaymentAccount for this provider
+  const paymentAccount = new ProviderPaymentAccount({
+    providerId,
+    accountType: "stripe",
+    accountDetails: {
+      stripeAccountId: account.id,
+      stripeConnectStatus: "pending",
+      currency: "EUR",
+    },
+    verificationStatus: "pending",
+    isDefault: false,
+    isActive: true,
+  });
+
+  await paymentAccount.save();
+
+  res
+    .status(201)
+    .json(
+      new apiResponse(
+        201,
+        {
+          onboardingUrl: accountLink.url,
+          paymentAccount: paymentAccount.getSafeDetails(),
+        },
+        "Stripe onboarding link created"
       )
     );
 });
@@ -588,14 +695,60 @@ const approveWithdrawal = asyncHandler(async (req, res) => {
       transactionReference: transactionReference,
     },
   };
+  // If the payout is to a Stripe connected account, create a PaymentIntent
+  // on the server with transfer_data.destination so the admin can pay by card
+  // and Stripe will route funds to the connected account.
+  let clientSecret = null;
+  if (
+    payoutRequest.paymentMethod === "stripe" &&
+    payoutRequest.paymentDetails?.paymentAccountId
+  ) {
+    try {
+      // Try to find the payment account to get connected account id
+      const acct = await ProviderPaymentAccount.findById(
+        payoutRequest.paymentDetails.paymentAccountId
+      );
+      const stripeAccountId = acct?.accountDetails?.stripeAccountId;
 
-  // Return payment details for frontend Stripe processing
+      if (stripeAccountId) {
+        const stripe = new Stripe(process.env.STRIPE_SECRET, {
+          apiVersion: "2022-11-15",
+        });
+
+        const paymentIntent = await stripe.paymentIntents.create({
+          amount: stripePaymentData.amount,
+          currency: stripePaymentData.currency,
+          payment_method_types: ["card"],
+          // Route destination to provider's connected account
+          transfer_data: {
+            destination: stripeAccountId,
+          },
+          metadata: stripePaymentData.metadata,
+        });
+
+        // Save PaymentIntent id to payout for reconciliation
+        payoutRequest.stripePaymentIntentId = paymentIntent.id;
+        await payoutRequest.save();
+
+        clientSecret = paymentIntent.client_secret;
+      }
+    } catch (stripeErr) {
+      console.error("Failed to create PaymentIntent for payout:", stripeErr);
+      // Don't fail approval if PaymentIntent creation fails; admin can still use
+      // manual flow via Stripe Dashboard. We just log and continue.
+    }
+  }
+
+  // Return payment details for frontend Stripe processing (client_secret when available)
   res.status(200).json(
     new apiResponse(
       200,
       {
         payout: payoutRequest,
-        stripePaymentIntent: stripePaymentData,
+        stripePaymentIntent: {
+          ...stripePaymentData,
+          clientSecret,
+        },
         paymentAccount: {
           type: payoutRequest.paymentMethod,
           displayName: payoutRequest.paymentDetails.accountDisplayName,
@@ -1271,5 +1424,6 @@ export {
   requestWithdrawal,
   testAdminAuth,
   updatePaymentAccount,
+  createProviderStripeOnboard,
   updatePointRate,
 };
