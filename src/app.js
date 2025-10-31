@@ -31,6 +31,12 @@ app.use(
   express.static(path.join(process.cwd(), "public", "images"))
 );
 
+// Serve uploaded videos publicly
+app.use(
+  "/api/v1/videos",
+  express.static(path.join(process.cwd(), "public", "videos"))
+);
+
 app.use(cookieParser());
 
 // 🧠 Routes

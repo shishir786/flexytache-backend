@@ -157,8 +157,9 @@ const purchasePoints = asyncHandler(async (req, res) => {
       price: totalCost,
       currency: config.currency || "EUR",
       productName: `${selectedPackage.points} Points${selectedPackage.bonusPoints ? ` (+${selectedPackage.bonusPoints} bonus)` : ""}`,
-      description: `${selectedPackage.points} points${selectedPackage.bonusPoints ? ` + ${selectedPackage.bonusPoints} bonus` : ""}`,
-      metadata,
+      // description: `${selectedPackage.points} points${selectedPackage.bonusPoints ? ` + ${selectedPackage.bonusPoints} bonus` : ""}`,
+      // metadata,
+      description: `Point Purchase: ${basePoints} points`,
       successUrl: `${process.env.FRONTEND_URL}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${process.env.FRONTEND_URL}/payments/cancel`,
     });
