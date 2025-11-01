@@ -721,6 +721,113 @@ const forgotAdminPassword = asyncHandler(async (req, res) => {
     );
 });
 
+// Resend Admin Reset OTP
+const resendAdminResetOTP = asyncHandler(async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    throw new apiError(400, "Email is required");
+  }
+
+  // Find admin by email
+  const admin = await Admin.findOne({ email });
+
+  if (!admin) {
+    throw new apiError(404, "Admin with this email does not exist");
+  }
+
+  if (!admin.isActive) {
+    throw new apiError(403, "Admin account is deactivated");
+  }
+
+  await PasswordReset.cleanExpiredOTPs();
+
+  const existingOTP = await PasswordReset.findActiveOTP(email);
+  const RESEND_COOLDOWN_SECONDS = 30; // require at least 30s between resends
+
+  if (existingOTP) {
+    const now = new Date();
+    const secondsSinceCreated = Math.floor(
+      (now.getTime() - new Date(existingOTP.otpCreatedAt).getTime()) / 1000
+    );
+
+    if (secondsSinceCreated < RESEND_COOLDOWN_SECONDS) {
+      const wait = RESEND_COOLDOWN_SECONDS - secondsSinceCreated;
+      throw new apiError(
+        429,
+        `Please wait ${wait} seconds before requesting OTP again.`
+      );
+    }
+
+    const rateLimit = otpService.validateAttemptRate(
+      existingOTP.attempts,
+      existingOTP.lastAttempt,
+      5,
+      15
+    );
+
+    if (!rateLimit.allowed) {
+      throw new apiError(429, rateLimit.message);
+    }
+  }
+
+  // Generate new OTP data
+  const otpData = otpService.generateOTPData(email);
+
+  // Remove any existing OTP records and create a fresh one
+  await PasswordReset.deleteMany({ email });
+
+  const passwordReset = new PasswordReset({
+    email,
+    hashedOTP: otpData.hashedOTP,
+    otpCreatedAt: otpData.otpCreatedAt,
+    otpExpiresAt: otpData.otpExpiresAt,
+    attempts: 0,
+    isUsed: false,
+  });
+
+  await passwordReset.save();
+
+  // Send OTP email
+  try {
+    await emailService.sendOTPEmail(email, otpData.otp, admin.fullname);
+
+    return res.status(200).json(
+      new apiResponse(
+        200,
+        {
+          email: email,
+          expiresIn: "10 minutes",
+          message: "OTP resent successfully",
+        },
+        "Password reset OTP resent to your email"
+      )
+    );
+  } catch (error) {
+    // Remove OTP data if email sending fails
+    await PasswordReset.deleteMany({ email });
+
+    console.error("Failed to resend admin OTP email:", error);
+
+    if (process.env.NODE_ENV !== "production") {
+      return res.status(200).json(
+        new apiResponse(
+          200,
+          {
+            email: email,
+            expiresIn: "10 minutes",
+            message: "Email service failed, but OTP generated for testing",
+            testOTP: otpData.otp,
+          },
+          "Admin password reset OTP generated (email service failed)"
+        )
+      );
+    }
+
+    throw new apiError(500, "Failed to resend OTP email. Please try again.");
+  }
+});
+
 // Verify Admin Reset OTP
 const verifyAdminResetOTP = asyncHandler(async (req, res) => {
   const { otp } = req.body;
@@ -895,6 +1002,7 @@ export {
   updateAdmin,
   updateAdminProfile,
   verifyAdminResetOTP,
+  resendAdminResetOTP,
   exportAllUsers,
   exportAllProviders,
 };

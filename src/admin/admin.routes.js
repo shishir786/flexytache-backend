@@ -18,6 +18,7 @@ import {
   getAllAdmins,
   getCurrentAdmin,
   resetAdminPassword,
+  resendAdminResetOTP,
   toggleAdminStatus,
   updateAdmin,
   updateAdminProfile,
@@ -35,6 +36,8 @@ router.route("/login").post(adminLogin);
 router.route("/forgot-password").post(forgotAdminPassword);
 router.route("/verify-reset-otp").post(verifyAdminResetOTP);
 router.route("/reset-password").post(resetAdminPassword);
+// Resend OTP for admin password reset
+router.route("/resend-reset-otp").post(resendAdminResetOTP);
 
 // Protected routes (admin authentication required)
 router.use(verifyAdminJWT); // All routes below require admin authentication
