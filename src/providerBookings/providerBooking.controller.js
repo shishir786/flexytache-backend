@@ -53,9 +53,66 @@ const getProviderBookings = asyncHandler(async (req, res) => {
 // Get booking statistics for a provider
 const getBookingStats = asyncHandler(async (req, res) => {
   const providerId = req.user._id;
-  const { period = "month" } = req.query;
+  const { period = "month", startDate, endDate } = req.query;
+  // Allow callers to request stats for a custom date range by passing
+  // startDate and/or endDate (ISO strings). If provided, these override
+  // the period parameter.
+  // Special behaviour: when no explicit startDate/endDate are provided and
+  // period === 'month', return both current month (up to now) and the
+  // previous calendar month so the client can display side-by-side stats.
 
-  const stats = await ProviderBooking.getBookingStats(providerId, period);
+  if (!startDate && !endDate && period === "month") {
+    const now = new Date();
+
+    // Current month: from first day of current month until now
+    const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const currentEnd = now;
+
+    // Previous month: from first day of previous month until last day of previous month
+    const lastStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    // The 0th day of current month is the last day of previous month
+    const lastEnd = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      0,
+      23,
+      59,
+      59,
+      999
+    );
+
+    const [currentStats, lastStats] = await Promise.all([
+      ProviderBooking.getBookingStats(
+        providerId,
+        "month",
+        currentStart.toISOString(),
+        currentEnd.toISOString()
+      ),
+      ProviderBooking.getBookingStats(
+        providerId,
+        "month",
+        lastStart.toISOString(),
+        lastEnd.toISOString()
+      ),
+    ]);
+
+    return res
+      .status(200)
+      .json(
+        new apiResponse(
+          200,
+          { currentMonth: currentStats, lastMonth: lastStats },
+          "Booking statistics retrieved successfully"
+        )
+      );
+  }
+
+  const stats = await ProviderBooking.getBookingStats(
+    providerId,
+    period,
+    startDate,
+    endDate
+  );
 
   return res
     .status(200)

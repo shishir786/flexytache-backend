@@ -596,30 +596,40 @@ providerBookingSchema.statics.getProviderBookings = async function (
 
 providerBookingSchema.statics.getBookingStats = async function (
   providerId,
-  period = "month"
+  period = "month",
+  startDateOverride,
+  endDateOverride
 ) {
   const now = new Date();
   let startDate;
+  let endDate;
 
-  switch (period) {
-    case "week":
-      startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      break;
-    case "month":
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-      break;
-    case "year":
-      startDate = new Date(now.getFullYear(), 0, 1);
-      break;
-    default:
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  // If caller provided explicit startDate/endDate, use them (ISO strings expected)
+  if (startDateOverride || endDateOverride) {
+    startDate = startDateOverride ? new Date(startDateOverride) : new Date(0);
+    endDate = endDateOverride ? new Date(endDateOverride) : now;
+  } else {
+    switch (period) {
+      case "week":
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        break;
+      case "month":
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        break;
+      case "year":
+        startDate = new Date(now.getFullYear(), 0, 1);
+        break;
+      default:
+        startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    }
+    endDate = now;
   }
 
   const stats = await this.aggregate([
     {
       $match: {
         provider: new mongoose.Types.ObjectId(providerId),
-        createdAt: { $gte: startDate },
+        createdAt: { $gte: startDate, $lte: endDate },
       },
     },
     {
