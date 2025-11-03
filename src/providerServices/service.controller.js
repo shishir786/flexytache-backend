@@ -317,25 +317,54 @@ const deleteService = asyncHandler(async (req, res) => {
 
 // Get services by category
 const getServicesByCategory = asyncHandler(async (req, res) => {
-  const { category } = req.params;
+  let { category } = req.params;
   const { page = 1, limit = 10 } = req.query;
 
   if (!category) {
     throw new apiError(400, "Category is required");
   }
 
-  const services = await ProviderService.find({
-    category,
-  })
+  // Accept either ObjectId, slug, or name for the :category param.
+  // If the param is not a valid ObjectId, try to resolve it to a category _id
+  let categoryId = category;
+  if (!mongoose.Types.ObjectId.isValid(category)) {
+    // Try slug or exact (case-insensitive) name match
+    const cat = await ServiceCategory.findOne({
+      $or: [
+        { slug: category },
+        { name: { $regex: `^${category}$`, $options: "i" } },
+      ],
+    });
+
+    if (!cat) {
+      // No matching category by slug/name — return empty page (consistent with frontend expectations)
+      return res
+        .status(200)
+        .json(
+          new apiResponse(
+            200,
+            {
+              services: [],
+              totalPages: 0,
+              currentPage: parseInt(page),
+              total: 0,
+            },
+            "Services by category retrieved successfully"
+          )
+        );
+    }
+
+    categoryId = cat._id;
+  }
+
+  const services = await ProviderService.find({ category: categoryId })
     .populate("createdBy", "fullname email")
     .populate("category", "name slug icon")
     .sort({ createdAt: -1 })
     .limit(limit * 1)
     .skip((page - 1) * limit);
 
-  const total = await ProviderService.countDocuments({
-    category,
-  });
+  const total = await ProviderService.countDocuments({ category: categoryId });
 
   return res.status(200).json(
     new apiResponse(

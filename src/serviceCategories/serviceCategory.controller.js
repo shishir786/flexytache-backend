@@ -72,6 +72,26 @@ const getAllServiceCategories = asyncHandler(async (req, res) => {
     );
 });
 
+// Get featured categories (sortOrder 1..6) - Public
+const getFeaturedServiceCategories = asyncHandler(async (req, res) => {
+  // Return categories whose sortOrder is between 1 and 6 (inclusive), ordered by sortOrder
+  const categories = await ServiceCategory.find({
+    sortOrder: { $gte: 1, $lte: 6 },
+  })
+    .sort({ sortOrder: 1 })
+    .select("name slug icon sortOrder ");
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        categories,
+        "Featured categories fetched successfully"
+      )
+    );
+});
+
 // Get Service Category by ID or Slug (Public)
 const getServiceCategory = asyncHandler(async (req, res) => {
   const { identifier } = req.params; // Can be ID or slug
@@ -198,4 +218,5 @@ export {
   getServiceCategory,
   reorderCategories,
   updateServiceCategory,
+  getFeaturedServiceCategories,
 };

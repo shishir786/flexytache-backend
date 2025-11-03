@@ -8,6 +8,7 @@ import {
   createServiceCategory,
   deleteServiceCategory,
   getAllServiceCategories,
+  getFeaturedServiceCategories,
   getServiceCategory,
   reorderCategories,
   updateServiceCategory,
@@ -17,6 +18,8 @@ const router = Router();
 
 // Public routes
 router.route("/").get(getAllServiceCategories);
+// Featured categories (sortOrder 1..6) - used for homepage buttons etc.
+router.route("/featured").get(getFeaturedServiceCategories);
 router.route("/:identifier").get(getServiceCategory); // Can be ID or slug
 
 // Protected routes (Admin only)
