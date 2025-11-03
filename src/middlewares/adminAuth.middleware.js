@@ -56,6 +56,11 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       req.header("Authorization")?.replace("Bearer ", "");
 
     if (!token) {
+      console.debug(
+        "[adminAuth.verifyAdminJWT] no token provided for request:",
+        req.method,
+        req.originalUrl
+      );
       throw new apiError(401, "Unauthorized access - No token provided");
     }
 
@@ -63,19 +68,41 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
     try {
       decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
     } catch (jwtError) {
+      console.debug(
+        "[adminAuth.verifyAdminJWT] token verification failed:",
+        jwtError.message,
+        "request:",
+        req.method,
+        req.originalUrl
+      );
       throw new apiError(401, "Invalid or expired token");
     }
 
     // Check if the token has admin role
     if (!decodedToken.role || decodedToken.role !== "admin") {
+      console.debug(
+        "[adminAuth.verifyAdminJWT] token role invalid:",
+        decodedToken,
+        "request:",
+        req.method,
+        req.originalUrl
+      );
       throw new apiError(401, "Admin access required");
     }
 
-    const admin = await Admin.findById(decodedToken?._id).select(
-      "-password -refreshToken"
-    );
+    // Include refreshToken in the loaded admin document to avoid accidental
+    // deletion if controllers call save() on the admin object later during
+    // the request lifecycle. Responses must not leak the refreshToken.
+    const admin = await Admin.findById(decodedToken?._id).select("-password");
 
     if (!admin) {
+      console.debug(
+        "[adminAuth.verifyAdminJWT] admin not found for id:",
+        decodedToken?._id,
+        "request:",
+        req.method,
+        req.originalUrl
+      );
       throw new apiError(401, "Invalid Access Token - Admin not found");
     }
 

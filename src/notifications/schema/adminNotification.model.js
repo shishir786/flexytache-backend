@@ -41,6 +41,11 @@ const adminNotificationSchema = new mongoose.Schema(
       required: true,
       maxlength: 500,
     },
+    isRead: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     // Related data for different notification types
     relatedData: {
       userId: {
@@ -157,6 +162,12 @@ adminNotificationSchema.statics.createReportNotification = function (
       providerId: provider._id,
     },
   });
+};
+
+// Instance method to mark as read
+adminNotificationSchema.methods.markAsRead = function () {
+  this.isRead = true;
+  return this.save();
 };
 
 const AdminNotification = mongoose.model(

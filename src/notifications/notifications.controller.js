@@ -301,6 +301,12 @@ const getAdminNotifications = async (req, res) => {
 
     const totalNotifications = await AdminNotification.countDocuments(filter);
 
+    // unread count for this admin (prefer targeted admin notifications)
+    let unreadCount = await AdminNotification.countDocuments({
+      adminId,
+      isRead: false,
+    });
+
     // If no targeted notifications found for this admin, attempt a
     // fallback to include any global/adminless notifications. This helps
     // surface notifications created without an adminId (legacy or bug).
@@ -331,6 +337,22 @@ const getAdminNotifications = async (req, res) => {
       }
     }
 
+    // If no targeted unread notifications but we returned fallback results,
+    // compute unread count for fallback (global) notifications as well.
+    if ((unreadCount || 0) === 0 && (fallbackTotal || 0) > 0) {
+      try {
+        const globalFilter = {
+          $or: [{ adminId: null }, { adminId: { $exists: false } }],
+          isRead: false,
+        };
+        const fallbackUnread =
+          await AdminNotification.countDocuments(globalFilter);
+        unreadCount = fallbackUnread;
+      } catch (e) {
+        // ignore fallback unread count errors
+      }
+    }
+
     res.status(200).json({
       success: true,
       data: {
@@ -342,6 +364,7 @@ const getAdminNotifications = async (req, res) => {
           currentPage: parseInt(page),
           totalPages: Math.ceil((totalNotifications || fallbackTotal) / limit),
           totalNotifications: totalNotifications || fallbackTotal,
+          unreadCount,
         },
       },
     });
@@ -383,6 +406,39 @@ const markAllAdminNotificationsAsRead = async (req, res) => {
   }
 };
 
+// Mark single admin notification as read
+const markAdminNotificationAsRead = async (req, res) => {
+  try {
+    const { notificationId } = req.params;
+    const adminId = req.admin._id;
+
+    const notification = await AdminNotification.findOne({
+      _id: notificationId,
+      adminId,
+    });
+
+    if (!notification) {
+      return res.status(404).json({
+        success: false,
+        message: "Notification not found",
+      });
+    }
+
+    await notification.markAsRead();
+
+    res.status(200).json({
+      success: true,
+      message: "Notification marked as read",
+    });
+  } catch (error) {
+    console.error("Error marking admin notification as read:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to mark notification as read",
+    });
+  }
+};
+
 export {
   deleteUserNotification,
   // Admin notification endpoints
@@ -397,4 +453,6 @@ export {
   markAllUserNotificationsAsRead,
   markProviderNotificationAsRead,
   markUserNotificationAsRead,
+  // Admin single notification
+  markAdminNotificationAsRead,
 };

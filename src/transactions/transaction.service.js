@@ -382,7 +382,9 @@ class TransactionService {
       return {
         month: monthNumber,
         monthName,
-        totalRevenue: monthData.monthlyTotal,
+        // totalRevenue is defined as sales revenue (points purchases + subscriptions)
+        totalRevenue:
+          (pointsPurchases.amount || 0) + (subscriptionPayments.amount || 0),
         totalTransactions: monthData.totalTransactions,
         pointsPurchases: {
           amount: pointsPurchases.amount,
@@ -400,6 +402,7 @@ class TransactionService {
     // Calculate year totals
     const yearTotals = completeMonthlyData.reduce(
       (totals, month) => ({
+        // totalRevenue aggregates salesRevenue (points + subscriptions)
         totalRevenue: totals.totalRevenue + month.totalRevenue,
         totalTransactions: totals.totalTransactions + month.totalTransactions,
         pointsPurchases: {

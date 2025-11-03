@@ -30,6 +30,14 @@ const getPointsBalance = asyncHandler(async (req, res) => {
   }
 
   if (!user) {
+    console.debug(
+      "[points.getPointsBalance] user not found for id:",
+      userId,
+      "role:",
+      userRole,
+      "requestPath:",
+      req.originalUrl
+    );
     throw new apiError(404, "User not found");
   }
 

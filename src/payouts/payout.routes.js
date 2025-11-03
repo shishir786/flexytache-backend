@@ -24,6 +24,7 @@ import {
   getAllPayoutRequests,
   getPayoutRequestDetails,
   approveWithdrawal,
+  confirmCheckout,
   rejectWithdrawal,
   completePayment,
   failPayment,
@@ -128,6 +129,10 @@ router
     requirePermission("manage_payments"),
     rejectWithdrawal
   );
+
+router
+  .route("/admin/:payoutId/confirm-checkout")
+  .post(verifyAdminJWT, requirePermission("manage_payments"), confirmCheckout);
 
 // Frontend Stripe integration routes
 router

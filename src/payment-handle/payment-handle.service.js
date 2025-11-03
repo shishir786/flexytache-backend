@@ -674,11 +674,21 @@ const handleWebhookIntoDb = async (event) => {
           // Use sessionId as the canonical upsert key. Including userId in the
           // query can cause mismatches if the stored userId type differs
           // between session creation and webhook processing.
+          // Determine canonical user id and userType: prefer userId, fall back to providerId
+          const canonicalUserId =
+            stripeSession.metadata?.userId ||
+            stripeSession.metadata?.providerId ||
+            null;
+          const canonicalUserType = stripeSession.metadata?.providerId
+            ? "Provider"
+            : "User";
+
           const recordedPayment = await paymentgateways.findOneAndUpdate(
             { sessionId: stripeSession.id },
             {
               $set: {
-                userId: stripeSession.metadata?.userId || null,
+                userId: canonicalUserId,
+                userType: canonicalUserType,
                 payable_name: stripeSession.customer_details?.name || "",
                 payable_email: stripeSession.customer_details?.email || "",
                 payment_intent: stripeSession.payment_intent,
@@ -728,6 +738,105 @@ const handleWebhookIntoDb = async (event) => {
             metadata: stripeSession.metadata,
           }
         );
+
+        // If this session is for a payout (admin created checkout), handle payout here and skip PointsTransaction
+        const payoutIdMeta = stripeSession.metadata?.payoutId;
+        if (payoutIdMeta) {
+          try {
+            const { Payout } = await import(
+              "../payouts/schema/payout.model.js"
+            );
+            const payout = await Payout.findById(payoutIdMeta);
+            if (
+              payout &&
+              (payout.status === "approved" || payout.status === "pending")
+            ) {
+              // Mark completed and persist Stripe session/payment intent
+              payout.status = "completed";
+              payout.completedDate = new Date();
+              payout.stripePaymentIntentId =
+                stripeSession.payment_intent || payout.stripePaymentIntentId;
+              payout.stripeCheckoutSessionId =
+                stripeSession.id || payout.stripeCheckoutSessionId;
+              await payout.save();
+
+              console.log(
+                `✅ Payout ${payoutIdMeta} completed automatically via checkout.session webhook`
+              );
+
+              // Create payout transaction record
+              try {
+                const TransactionService = (
+                  await import("../transactions/transaction.service.js")
+                ).default;
+                await TransactionService.createPayoutTransaction({
+                  providerId: payout.providerId,
+                  amountInEuros: payout.amountInEuros,
+                  requestedPoints: payout.requestedPoints,
+                  pointToEuroRate: payout.pointToEuroRate,
+                  payoutId: payout._id,
+                  description: `Payout completed via checkout.session webhook for ${payout.requestedPoints} points`,
+                  status: "completed",
+                  completedAt: payout.completedDate,
+                  stripePaymentIntentId: stripeSession.payment_intent || null,
+                });
+              } catch (txErr) {
+                console.error(
+                  "Failed to create payout transaction record (checkout.session):",
+                  txErr
+                );
+              }
+
+              // Update provider tally
+              try {
+                const { Provider } = await import(
+                  "../users/schema/provider.model.js"
+                );
+                await Provider.findByIdAndUpdate(payout.providerId, {
+                  $inc: { payouts: payout.requestedPoints },
+                });
+              } catch (provErr) {
+                console.error(
+                  "Failed to update provider payouts counter (checkout.session):",
+                  provErr
+                );
+              }
+
+              // Notify provider
+              try {
+                await NotificationService.createProviderNotification(
+                  payout.providerId,
+                  "withdrawal_approved",
+                  {
+                    title: "Withdrawal Completed",
+                    message: `Your withdrawal request of ${payout.requestedPoints} points (€${payout.amountInEuros.toFixed(2)}) has been processed successfully.`,
+                    priority: "high",
+                    relatedData: {
+                      payoutId: payout._id,
+                      transactionReference: payout.transactionReference,
+                      amountInEuros: payout.amountInEuros,
+                      stripePaymentIntentId:
+                        stripeSession.payment_intent || null,
+                    },
+                  }
+                );
+              } catch (notifErr) {
+                console.error(
+                  "Failed to send payout completion notification (checkout.session):",
+                  notifErr
+                );
+              }
+
+              return { handled: true, payout };
+            }
+          } catch (err) {
+            console.error(
+              "Error processing payout from checkout.session webhook:",
+              err
+            );
+            return { handled: false };
+          }
+        }
 
         // Attempt to construct a PointsTransaction from Stripe session metadata
         try {
@@ -1012,7 +1121,9 @@ const handleWebhookIntoDb = async (event) => {
                 "withdrawal_approved",
                 {
                   title: "Withdrawal Completed",
-                  message: `Your withdrawal request of ${payout.requestedPoints} points (€${payout.amountInEuros.toFixed(2)}) has been processed successfully.`,
+                  message: `Your withdrawal request of ${payout.requestedPoints} points (€${payout.amountInEuros.toFixed(
+                    2
+                  )}) has been processed successfully.`,
                   priority: "high",
                   relatedData: {
                     payoutId: payout._id,

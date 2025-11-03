@@ -154,10 +154,16 @@ const adminLogout = asyncHandler(async (req, res) => {
 
 // Get Current Admin
 const getCurrentAdmin = asyncHandler(async (req, res) => {
+  // Re-fetch the admin for response to ensure sensitive fields like
+  // refreshToken are not returned to the client even though we include
+  // them in req.admin for internal operations.
+  const adminSafe = await Admin.findById(req.admin._id).select(
+    "-password -refreshToken"
+  );
   return res
     .status(200)
     .json(
-      new apiResponse(200, req.admin, "Current admin fetched successfully")
+      new apiResponse(200, adminSafe, "Current admin fetched successfully")
     );
 });
 

@@ -24,6 +24,10 @@ const providerNotificationSchema = new mongoose.Schema(
         "system_update",
         "promotional",
         "performance_report",
+        // Payout / withdrawal related notifications
+        "withdrawal_request",
+        "withdrawal_approved",
+        "withdrawal_rejected",
       ],
     },
     title: {

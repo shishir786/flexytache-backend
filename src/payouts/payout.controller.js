@@ -28,6 +28,15 @@ const getPointToEuroRate = async () => {
  */
 const requestWithdrawal = asyncHandler(async (req, res) => {
   const { requestedPoints, paymentMethod } = req.body;
+  // Debug: log the authenticated user context
+  console.debug(
+    "[payout.requestWithdrawal] req.user:",
+    req.user?._id,
+    req.user?.role,
+    "path:",
+    req.method,
+    req.originalUrl
+  );
   const providerId = req.user._id;
 
   // Validation
@@ -42,6 +51,12 @@ const requestWithdrawal = asyncHandler(async (req, res) => {
   // Get provider details
   const provider = await Provider.findById(providerId);
   if (!provider) {
+    console.debug(
+      "[payout.getPaymentAccounts] provider not found for id:",
+      providerId,
+      "requestPath:",
+      req.originalUrl
+    );
     throw new apiError(404, "Provider not found");
   }
 
@@ -256,6 +271,12 @@ const createStripeConnectAccount = asyncHandler(async (req, res) => {
   // Get provider details
   const provider = await Provider.findById(providerId);
   if (!provider) {
+    console.debug(
+      "[payout.verifyStripeAccount] provider not found for id:",
+      providerId,
+      "requestPath:",
+      req.originalUrl
+    );
     throw new apiError(404, "Provider not found");
   }
 
@@ -780,21 +801,37 @@ const getPayoutRequestDetails = asyncHandler(async (req, res) => {
  */
 const approveWithdrawal = asyncHandler(async (req, res) => {
   const { payoutId } = req.params;
-  const { adminNotes = "" } = req.body || {}; // Handle undefined req.body
-
+  const { adminNotes = "", createCheckout = false } = req.body || {}; // createCheckout: when true, create a Stripe Checkout session for admin (redirect)
+  console.debug(
+    "[payout.approveWithdrawal] req.admin:",
+    req.admin?._id,
+    req.admin?.role,
+    "path:",
+    req.method,
+    req.originalUrl
+  );
   if (!req.admin) {
     throw new apiError(401, "Admin authentication failed - req.admin is null");
   }
 
   const adminId = req.admin._id;
 
+  // Allow admin to reject/cancel requests that are still pending or were approved
+  // but not yet completed. This prevents situations where an admin approves
+  // a payout but forgets/doesn't complete the payment and the provider's
+  // points remain deducted indefinitely.
   const payoutRequest = await Payout.findOne({
     _id: payoutId,
-    status: "pending",
+    status: { $in: ["pending", "approved"] },
   }).populate("providerId", "fullname email");
 
   if (!payoutRequest) {
-    throw new apiError(404, "Pending payout request not found");
+    throw new apiError(404, "Pending or approved payout request not found");
+  }
+
+  if (payoutRequest.status === "completed") {
+    // Should not happen due to the query above, but guard defensively
+    throw new apiError(400, "Cannot reject a completed payout request");
   }
 
   // Generate transaction reference
@@ -842,6 +879,62 @@ const approveWithdrawal = asyncHandler(async (req, res) => {
         apiVersion: "2022-11-15",
       });
 
+      // If admin requested a Checkout session (redirect flow), create it
+      if (createCheckout) {
+        // Create a Stripe Checkout Session that routes funds to the connected account
+        const successUrl = process.env.ADMIN_DASHBOARD_URL
+          ? `${process.env.ADMIN_DASHBOARD_URL}/payouts/complete?session_id={CHECKOUT_SESSION_ID}`
+          : `${process.env.FRONTEND_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`;
+        const cancelUrl = process.env.ADMIN_DASHBOARD_URL
+          ? `${process.env.ADMIN_DASHBOARD_URL}/payouts/cancel`
+          : `${process.env.FRONTEND_URL}/payment-cancel`;
+
+        const session = await stripe.checkout.sessions.create({
+          payment_method_types: ["card"],
+          line_items: [
+            {
+              price_data: {
+                currency: stripePaymentData.currency,
+                product_data: {
+                  name: `Payout to ${payoutRequest.providerId.fullname}`,
+                  description: `Payout of ${payoutRequest.requestedPoints} points`,
+                },
+                unit_amount: stripePaymentData.amount,
+              },
+              quantity: 1,
+            },
+          ],
+          mode: "payment",
+          payment_intent_data: {
+            transfer_data: { destination: stripeAccountId },
+            metadata: stripePaymentData.metadata,
+            description: `Payout to provider ${payoutRequest.providerId.fullname} - ${payoutRequest.requestedPoints} points`,
+          },
+          metadata: stripePaymentData.metadata,
+          success_url: successUrl,
+          cancel_url: cancelUrl,
+        });
+
+        // Save Checkout session id for reconciliation
+        payoutRequest.stripeCheckoutSessionId = session.id;
+        await payoutRequest.save();
+
+        return res.status(200).json(
+          new apiResponse(
+            200,
+            {
+              payout: payoutRequest,
+              checkout: {
+                url: session.url,
+                sessionId: session.id,
+              },
+            },
+            "Withdrawal request approved. Admin checkout session created."
+          )
+        );
+      }
+
+      // Default flow: create a PaymentIntent and return client secret for Elements
       const paymentIntent = await stripe.paymentIntents.create({
         amount: stripePaymentData.amount,
         currency: stripePaymentData.currency,
@@ -902,11 +995,17 @@ const approveWithdrawal = asyncHandler(async (req, res) => {
 const rejectWithdrawal = asyncHandler(async (req, res) => {
   const { payoutId } = req.params;
   const { rejectionReason, adminNotes = "" } = req.body || {}; // Handle undefined req.body
+  console.debug(
+    "[payout.rejectWithdrawal] req.admin:",
+    req.admin?._id,
+    req.admin?.role,
+    "path:",
+    req.method,
+    req.originalUrl
+  );
   const adminId = req.admin._id;
 
-  if (!rejectionReason) {
-    throw new apiError(400, "Rejection reason is required");
-  }
+  // rejectionReason is optional now: admins can quick-reject/cancel without providing a reason
 
   const payoutRequest = await Payout.findOne({
     _id: payoutId,
@@ -925,7 +1024,7 @@ const rejectWithdrawal = asyncHandler(async (req, res) => {
   payoutRequest.status = "rejected";
   payoutRequest.processedDate = new Date();
   payoutRequest.processedBy = adminId;
-  payoutRequest.rejectionReason = rejectionReason;
+  if (rejectionReason) payoutRequest.rejectionReason = rejectionReason;
   payoutRequest.adminNotes = adminNotes;
 
   await payoutRequest.save();
@@ -936,11 +1035,13 @@ const rejectWithdrawal = asyncHandler(async (req, res) => {
     "withdrawal_rejected",
     {
       title: "Withdrawal Rejected",
-      message: `Your withdrawal request of ${payoutRequest.requestedPoints} points has been rejected. Reason: ${rejectionReason}`,
+      message: rejectionReason
+        ? `Your withdrawal request of ${payoutRequest.requestedPoints} points has been rejected. Reason: ${rejectionReason}`
+        : `Your withdrawal request of ${payoutRequest.requestedPoints} points has been rejected by an administrator. Points have been refunded.`,
       priority: "high",
       relatedData: {
         payoutId: payoutRequest._id,
-        rejectionReason,
+        rejectionReason: rejectionReason || null,
         refundedPoints: payoutRequest.requestedPoints,
       },
     }
@@ -965,7 +1066,14 @@ const rejectWithdrawal = asyncHandler(async (req, res) => {
 const completePayment = asyncHandler(async (req, res) => {
   const { payoutId } = req.params;
   const { stripePaymentIntentId, adminNotes = "" } = req.body || {};
-
+  console.debug(
+    "[payout.completePayment] req.admin:",
+    req.admin?._id,
+    req.admin?.role,
+    "path:",
+    req.method,
+    req.originalUrl
+  );
   if (!req.admin) {
     throw new apiError(401, "Admin authentication failed - req.admin is null");
   }
@@ -1045,6 +1153,133 @@ const completePayment = asyncHandler(async (req, res) => {
         "Payment completed successfully via Stripe"
       )
     );
+});
+
+/**
+ * @desc Confirm a Stripe Checkout session and complete payout (Admin convenience endpoint)
+ * @route POST /api/payouts/admin/:payoutId/confirm-checkout
+ * @access Private (Admin only)
+ * @body { sessionId }
+ */
+const confirmCheckout = asyncHandler(async (req, res) => {
+  const { payoutId } = req.params;
+  const { sessionId } = req.body || {};
+
+  if (!req.admin) {
+    throw new apiError(401, "Admin authentication failed - req.admin is null");
+  }
+
+  if (!sessionId) {
+    throw new apiError(400, "sessionId is required");
+  }
+
+  const payoutRequest = await Payout.findOne({
+    _id: payoutId,
+    status: "approved",
+  }).populate("providerId", "fullname email");
+
+  if (!payoutRequest) {
+    throw new apiError(404, "Approved payout request not found");
+  }
+
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+    apiVersion: "2022-11-15",
+  });
+
+  try {
+    // Retrieve the checkout session and expand the payment_intent
+    const session = await stripe.checkout.sessions.retrieve(sessionId, {
+      expand: ["payment_intent"],
+    });
+
+    const paymentIntent = session.payment_intent;
+
+    if (!paymentIntent) {
+      throw new apiError(400, "PaymentIntent not found on checkout session");
+    }
+
+    // Check payment status
+    const paid =
+      paymentIntent.status === "succeeded" || session.payment_status === "paid";
+
+    if (!paid) {
+      throw new apiError(400, "Checkout session payment not completed yet");
+    }
+
+    // Mark as completed and save payment details
+    payoutRequest.status = "completed";
+    payoutRequest.stripePaymentIntentId = paymentIntent.id;
+    payoutRequest.completedDate = new Date();
+    await payoutRequest.save();
+
+    // Send notification to provider
+    await NotificationService.createProviderNotification(
+      payoutRequest.providerId._id,
+      "withdrawal_approved",
+      {
+        title: "Withdrawal Completed",
+        message: `Your withdrawal request of ${payoutRequest.requestedPoints} points has been processed successfully.`,
+        priority: "high",
+        relatedData: {
+          payoutId: payoutRequest._id,
+          transactionReference: payoutRequest.transactionReference,
+          amountInEuros: payoutRequest.amountInEuros,
+          stripePaymentIntentId: paymentIntent.id,
+        },
+      }
+    );
+
+    // Update provider payouts tally and record transaction
+    try {
+      await Provider.findByIdAndUpdate(payoutRequest.providerId._id, {
+        $inc: { payouts: payoutRequest.requestedPoints },
+      });
+
+      try {
+        const TransactionService = (
+          await import("../transactions/transaction.service.js")
+        ).default;
+        await TransactionService.createPayoutTransaction({
+          providerId: payoutRequest.providerId._id,
+          amountInEuros: payoutRequest.amountInEuros,
+          requestedPoints: payoutRequest.requestedPoints,
+          pointToEuroRate: payoutRequest.pointToEuroRate,
+          payoutId: payoutRequest._id,
+          adminId: req.admin?._id || null,
+          description: `Payout processed for ${payoutRequest.requestedPoints} points via admin checkout`,
+          status: "completed",
+          completedAt: payoutRequest.completedDate || new Date(),
+        });
+      } catch (txErr) {
+        console.error(
+          "Failed to record payout transaction (confirmCheckout):",
+          txErr
+        );
+      }
+    } catch (err) {
+      console.error(
+        "Failed to update provider payouts tally (confirmCheckout):",
+        err
+      );
+    }
+
+    res
+      .status(200)
+      .json(
+        new apiResponse(
+          200,
+          payoutRequest,
+          "Payout completed via checkout session."
+        )
+      );
+  } catch (err) {
+    console.error("Error confirming checkout session:", err);
+    if (err instanceof apiError) throw err;
+    throw new apiError(
+      500,
+      err.message || "Failed to confirm checkout session"
+    );
+  }
 });
 
 /**
@@ -1208,6 +1443,8 @@ const getPointRate = asyncHandler(async (req, res) => {
     })
   );
 });
+
+// adminCancelWithdrawal removed - use rejectWithdrawal for admin denial/cancel actions
 
 /**
  * @desc Update point to euro rate (Admin)
@@ -1620,6 +1857,7 @@ export {
   getAllPayoutRequests,
   getPayoutRequestDetails,
   approveWithdrawal,
+  confirmCheckout,
   rejectWithdrawal,
   completePayment,
   failPayment,

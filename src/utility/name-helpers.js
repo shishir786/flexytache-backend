@@ -35,7 +35,12 @@ export const extractNames = (fullname) => {
 export const formatUserForResponse = (user) => {
   if (!user) return null;
 
-  const userObj = user.toObject ? user.toObject() : user;
+  // Convert mongoose document to plain object if needed
+  const userObj = user.toObject ? user.toObject() : { ...user };
+  // Remove sensitive fields that should never be sent to clients
+  delete userObj.password;
+  delete userObj.refreshToken;
+  delete userObj.__v;
   const { firstName, lastName } = extractNames(userObj.fullname);
 
   return {

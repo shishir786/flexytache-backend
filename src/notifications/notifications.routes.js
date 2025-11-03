@@ -9,6 +9,7 @@ import {
   markAllUserNotificationsAsRead,
   markProviderNotificationAsRead,
   markUserNotificationAsRead,
+  markAdminNotificationAsRead,
 } from "./notifications.controller.js";
 
 import { verifyAdminJWT } from "../middlewares/adminAuth.middleware.js";
@@ -69,6 +70,13 @@ router.patch(
   "/admin/read-all",
   verifyAdminJWT,
   markAllAdminNotificationsAsRead
+);
+
+// Mark single admin notification as read
+router.patch(
+  "/admin/:notificationId/read",
+  verifyAdminJWT,
+  markAdminNotificationAsRead
 );
 
 export default router;
