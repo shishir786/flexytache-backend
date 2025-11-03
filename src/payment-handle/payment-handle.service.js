@@ -29,92 +29,6 @@ const stripe = new Stripe(stripeSecret || "");
 const createNewStripeAccountAndLink = async (email, userId) => {
   let account;
   try {
-    // Handle PaymentIntent / Charge succeeded events to auto-complete Payouts
-    if (
-      event.type === "payment_intent.succeeded" ||
-      event.type === "charge.succeeded"
-    ) {
-      const obj = event.data.object;
-      // Determine payment intent id
-      const paymentIntentId = obj.id || obj.payment_intent || obj.paymentIntent;
-
-      // Try to find payout by metadata payoutId first
-      let payout = null;
-      const payoutIdFromMeta =
-        obj.metadata?.payoutId || obj.metadata?.payout_id;
-      if (payoutIdFromMeta) {
-        try {
-          payout = await Payout.findById(payoutIdFromMeta);
-        } catch (e) {
-          // ignore
-        }
-      }
-
-      if (!payout && paymentIntentId) {
-        payout = await Payout.findOne({
-          stripePaymentIntentId: paymentIntentId,
-        });
-      }
-
-      if (payout) {
-        if (payout.status !== "completed") {
-          payout.status = "completed";
-          payout.completedDate = new Date();
-          payout.stripePaymentIntentId =
-            paymentIntentId || payout.stripePaymentIntentId;
-          await payout.save();
-
-          // Notify provider
-          try {
-            await NotificationService.createProviderNotification(
-              payout.providerId,
-              "withdrawal_approved",
-              {
-                title: "Withdrawal Completed",
-                message: `Your withdrawal request of ${payout.requestedPoints} points has been processed successfully.`,
-                priority: "high",
-                relatedData: {
-                  payoutId: payout._id,
-                  amountInEuros: payout.amountInEuros,
-                  stripePaymentIntentId: payout.stripePaymentIntentId,
-                },
-              }
-            );
-          } catch (notifyErr) {
-            console.error(
-              "Failed to notify provider after payout webhook:",
-              notifyErr
-            );
-          }
-
-          // Update provider payouts tally and create transaction record
-          try {
-            await Provider.findByIdAndUpdate(payout.providerId, {
-              $inc: { payouts: payout.requestedPoints },
-            });
-
-            await TransactionService.createPayoutTransaction({
-              providerId: payout.providerId,
-              amountInEuros: payout.amountInEuros,
-              requestedPoints: payout.requestedPoints,
-              pointToEuroRate: payout.pointToEuroRate,
-              payoutId: payout._id,
-              adminId: null,
-              description: `Payout processed for ${payout.requestedPoints} points via Stripe webhook`,
-              status: "completed",
-              completedAt: payout.completedDate || new Date(),
-            });
-          } catch (txErr) {
-            console.error(
-              "Failed to record payout transaction from webhook:",
-              txErr
-            );
-          }
-        }
-
-        return { handled: true };
-      }
-    }
     account = await stripe.accounts.create({
       type: "express",
       email,
@@ -547,6 +461,8 @@ const createCheckoutSessionForPoints = async (
   }
 };
 
+// (provider-directed checkout session removed - not required)
+
 // Handle webhook events (process events into DB)
 const handleWebhookIntoDb = async (event) => {
   try {
@@ -768,6 +684,9 @@ const handleWebhookIntoDb = async (event) => {
                 payment_intent: stripeSession.payment_intent,
                 payment_status: stripeSession.payment_status || "paid",
                 country: stripeSession.customer_details?.address?.country || "",
+                // Store Stripe customer ID and payment intent for future reference
+                stripeCustomerId: stripeSession.customer || null,
+                stripePaymentIntentId: stripeSession.payment_intent || null,
               },
             },
             { new: true, upsert: true }
@@ -1019,6 +938,112 @@ const handleWebhookIntoDb = async (event) => {
       return { handled: true };
     }
 
+    // Handle PaymentIntent succeeded events for payout completion
+    if (event.type === "payment_intent.succeeded") {
+      const paymentIntent = event.data.object;
+      console.log("handleWebhookIntoDb: payment_intent.succeeded", {
+        id: paymentIntent.id,
+        metadata: paymentIntent.metadata,
+        amount: paymentIntent.amount,
+        currency: paymentIntent.currency,
+        transfer_data: paymentIntent.transfer_data?.destination,
+      });
+
+      // Check if this PaymentIntent is for a payout by looking at metadata
+      const payoutId = paymentIntent.metadata?.payoutId;
+      if (payoutId) {
+        try {
+          const { Payout } = await import("../payouts/schema/payout.model.js");
+
+          const payout = await Payout.findById(payoutId);
+          if (payout && payout.status === "approved") {
+            // Update payout status to completed
+            payout.status = "completed";
+            payout.completedDate = new Date();
+            payout.stripePaymentIntentId = paymentIntent.id;
+            await payout.save();
+
+            console.log(
+              `✅ Payout ${payoutId} completed automatically via webhook`
+            );
+
+            // Create completion transaction record
+            try {
+              const TransactionService = (
+                await import("../transactions/transaction.service.js")
+              ).default;
+              await TransactionService.createPayoutTransaction({
+                providerId: payout.providerId,
+                amountInEuros: payout.amountInEuros,
+                requestedPoints: payout.requestedPoints,
+                pointToEuroRate: payout.pointToEuroRate,
+                payoutId: payout._id,
+                description: `Payout completed automatically via webhook for ${payout.requestedPoints} points`,
+                status: "completed",
+                completedAt: payout.completedDate,
+                stripePaymentIntentId: paymentIntent.id,
+              });
+            } catch (txErr) {
+              console.error(
+                "Failed to create payout transaction record:",
+                txErr
+              );
+            }
+
+            // Update provider's total payouts counter
+            try {
+              const { Provider } = await import(
+                "../users/schema/provider.model.js"
+              );
+              await Provider.findByIdAndUpdate(payout.providerId, {
+                $inc: { payouts: payout.requestedPoints },
+              });
+            } catch (providerErr) {
+              console.error(
+                "Failed to update provider payouts counter:",
+                providerErr
+              );
+            }
+
+            // Send notification to provider
+            try {
+              await NotificationService.createProviderNotification(
+                payout.providerId,
+                "withdrawal_approved",
+                {
+                  title: "Withdrawal Completed",
+                  message: `Your withdrawal request of ${payout.requestedPoints} points (€${payout.amountInEuros.toFixed(2)}) has been processed successfully.`,
+                  priority: "high",
+                  relatedData: {
+                    payoutId: payout._id,
+                    transactionReference: payout.transactionReference,
+                    amountInEuros: payout.amountInEuros,
+                    stripePaymentIntentId: paymentIntent.id,
+                  },
+                }
+              );
+            } catch (notifErr) {
+              console.error(
+                "Failed to send payout completion notification:",
+                notifErr
+              );
+            }
+
+            return { handled: true, payout: payout };
+          }
+        } catch (err) {
+          console.error("Error processing payout PaymentIntent webhook:", err);
+        }
+      }
+
+      // If no payout found, log and continue
+      console.log(
+        "PaymentIntent succeeded but no matching payout found:",
+        paymentIntent.id
+      );
+      return { handled: false };
+    }
+
     // Other event types can be handled here as needed
     return { handled: false };
   } catch (error) {
@@ -1057,6 +1082,51 @@ const reconcileCheckoutSession = async (sessionId) => {
   }
 };
 
+// -------------------- STRIPE CUSTOMER UTILITIES --------------------
+
+/**
+ * Retrieve customer information from Stripe using customer ID
+ * @param {string} stripeCustomerId - The Stripe customer ID
+ * @returns {Promise<Object>} - Stripe customer object
+ */
+const getStripeCustomer = async (stripeCustomerId) => {
+  try {
+    if (!stripeCustomerId) {
+      throw new apiError("Stripe customer ID is required", 400);
+    }
+
+    const customer = await stripe.customers.retrieve(stripeCustomerId);
+    return customer;
+  } catch (error) {
+    console.error("Error retrieving Stripe customer:", error);
+    throw new apiError(`Failed to retrieve customer: ${error.message}`, 500);
+  }
+};
+
+/**
+ * Find payment records by Stripe customer ID
+ * @param {string} stripeCustomerId - The Stripe customer ID
+ * @returns {Promise<Array>} - Array of payment gateway records
+ */
+const findPaymentsByStripeCustomerId = async (stripeCustomerId) => {
+  try {
+    if (!stripeCustomerId) {
+      throw new apiError("Stripe customer ID is required", 400);
+    }
+
+    const payments = await paymentgateways
+      .find({
+        stripeCustomerId: stripeCustomerId,
+      })
+      .sort({ createdAt: -1 });
+
+    return payments;
+  } catch (error) {
+    console.error("Error finding payments by Stripe customer ID:", error);
+    throw new apiError(`Failed to find payments: ${error.message}`, 500);
+  }
+};
+
 // (rest of your Stripe payment creation, retrieval, webhook, and DB query logic remains identical to your TS version, just without types)
 
 export default {
@@ -1069,5 +1139,7 @@ export default {
   createCheckoutSessionForPoints,
   handleWebhookIntoDb,
   reconcileCheckoutSession,
+  getStripeCustomer,
+  findPaymentsByStripeCustomerId,
   // ... (include all remaining methods exactly as in your TS file)
 };

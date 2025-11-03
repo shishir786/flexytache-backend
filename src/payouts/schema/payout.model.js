@@ -24,7 +24,14 @@ const payoutSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected", "completed", "failed"],
+      enum: [
+        "pending",
+        "approved",
+        "rejected",
+        "completed",
+        "failed",
+        "cancelled",
+      ],
       default: "pending",
       index: true,
     },

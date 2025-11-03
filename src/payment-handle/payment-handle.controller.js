@@ -88,6 +88,8 @@ const createCheckoutSession = asyncHandler(async (req, res) => {
     );
 });
 
+// provider-directed checkout session removed (not required)
+
 // --- Webhook Handler ---
 const handleWebhook = asyncHandler(async (req, res) => {
   const signature = req.headers["stripe-signature"];
@@ -163,6 +165,45 @@ const payableEventPayment = asyncHandler(async (req, res) => {
     );
 });
 
+// --- Customer Payment History by Stripe Customer ID ---
+const getPaymentsByStripeCustomerId = asyncHandler(async (req, res) => {
+  const { stripeCustomerId } = req.params;
+
+  if (!stripeCustomerId) {
+    throw new apiError("Stripe customer ID is required", 400);
+  }
+
+  const payments =
+    await PaymentService.findPaymentsByStripeCustomerId(stripeCustomerId);
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(200, payments, "Payment history retrieved successfully")
+    );
+});
+
+// --- Get Stripe Customer Details ---
+const getStripeCustomerDetails = asyncHandler(async (req, res) => {
+  const { stripeCustomerId } = req.params;
+
+  if (!stripeCustomerId) {
+    throw new apiError("Stripe customer ID is required", 400);
+  }
+
+  const customer = await PaymentService.getStripeCustomer(stripeCustomerId);
+
+  return res
+    .status(200)
+    .json(
+      new apiResponse(
+        200,
+        customer,
+        "Stripe customer details retrieved successfully"
+      )
+    );
+});
+
 const paymentController = {
   createConnectedAccountAndOnboardingLink,
   refreshOnboardingLink,
@@ -173,6 +214,8 @@ const paymentController = {
   find_by_all_payment,
   findByMyPaymentHistory,
   payableEventPayment,
+  getPaymentsByStripeCustomerId,
+  getStripeCustomerDetails,
 };
 
 export default paymentController;

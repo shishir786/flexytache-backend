@@ -58,6 +58,16 @@ const TPaymentGateWaySchema = new Schema(
     payment_intent: {
       type: String,
     },
+    stripeCustomerId: {
+      type: String,
+      sparse: true, // Allows null values without unique constraint issues
+      index: true,
+    },
+    stripePaymentIntentId: {
+      type: String,
+      sparse: true, // Allows null values without unique constraint issues
+      index: true,
+    },
     country: {
       type: String,
     },

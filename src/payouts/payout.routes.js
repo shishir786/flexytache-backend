@@ -6,33 +6,41 @@ import {
 } from "../middlewares/adminAuth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import {
-  addPaymentAccount,
-  approveWithdrawal,
-  cancelWithdrawalRequest,
-  completePayment,
-  deletePaymentAccount,
-  failPayment,
-  // Admin functions
-  getAllPayoutRequests,
-  getAvailablePaymentMethods,
-  // Admin analytics functions
-  getMonthlyWithdrawalAnalytics,
-  getMyPayoutHistory,
   // Provider payment account functions
+  getAvailablePaymentMethods,
+  createStripeConnectAccount,
+  disconnectStripeAccount,
   getPaymentAccounts,
-  createProviderStripeOnboard,
-  getPaymentSettings,
-  getPayoutRequestDetails,
-  getPayoutStats,
+  verifyStripeAccount,
+  getStripeAccountInfo,
+
+  // Provider payout functions
+  requestWithdrawal,
+  getMyPayoutHistory,
   getPendingWithdrawal,
+  cancelWithdrawalRequest,
+
+  // Admin payout functions
+  getAllPayoutRequests,
+  getPayoutRequestDetails,
+  approveWithdrawal,
+  rejectWithdrawal,
+  completePayment,
+  failPayment,
+  getPayoutStats,
+
   // Admin configuration functions
   getPointRate,
-  getYearlyWithdrawalSummary,
-  rejectWithdrawal,
-  // Provider functions
-  requestWithdrawal,
-  updatePaymentAccount,
   updatePointRate,
+  getPaymentSettings,
+
+  // Admin analytics functions
+  getMonthlyWithdrawalAnalytics,
+  getYearlyWithdrawalSummary,
+
+  // Debug functions
+  testAdminAuth,
+  testProviderAuth,
 } from "./payout.controller.js";
 
 const router = Router();
@@ -142,16 +150,13 @@ router.route("/:payoutId/cancel").delete(verifyJWT, cancelWithdrawalRequest);
 
 // Provider payment account management (with provider auth)
 router.route("/payment-accounts").get(verifyJWT, getPaymentAccounts);
-router.route("/payment-accounts").post(verifyJWT, addPaymentAccount);
-router
-  .route("/payment-accounts/stripe/onboard")
-  .post(verifyJWT, createProviderStripeOnboard);
-router
-  .route("/payment-accounts/:accountId")
-  .patch(verifyJWT, updatePaymentAccount);
-router
-  .route("/payment-accounts/:accountId")
-  .delete(verifyJWT, deletePaymentAccount);
+router.route("/stripe/connect").post(verifyJWT, createStripeConnectAccount);
+router.route("/stripe/disconnect").delete(verifyJWT, disconnectStripeAccount);
+router.route("/stripe/account-info").get(verifyJWT, getStripeAccountInfo);
+router.route("/stripe/verify").get(verifyJWT, verifyStripeAccount);
 router.route("/available-methods").get(verifyJWT, getAvailablePaymentMethods);
+
+// Debug routes
+router.route("/test-provider-auth").get(verifyJWT, testProviderAuth);
 
 export default router;

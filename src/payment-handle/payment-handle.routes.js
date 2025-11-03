@@ -51,6 +51,8 @@ router.post(
   paymentController.createCheckoutSession
 );
 
+// provider-directed checkout route removed (not required)
+
 // Stripe webhook (raw body) - keep public
 router.post(
   "/webhook",
@@ -78,6 +80,20 @@ router.get(
   "/completed_event_past_list",
   verifyJWT,
   paymentController.payableEventPayment
+);
+
+// Customer payment history by Stripe customer ID
+router.get(
+  "/customer/:stripeCustomerId/payments",
+  verifyJWT,
+  paymentController.getPaymentsByStripeCustomerId
+);
+
+// Get Stripe customer details
+router.get(
+  "/customer/:stripeCustomerId/details",
+  verifyJWT,
+  paymentController.getStripeCustomerDetails
 );
 
 export default router;

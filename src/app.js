@@ -88,4 +88,34 @@ app.use(`${prefix}/conversations`, conversationRoutes);
 app.use(`${prefix}/messages`, messageRoutes);
 app.use(`${prefix}/payment`, paymentHandleRouter);
 
+// 🧠 Global Error Handler - MUST be after all routes
+app.use((err, req, res, next) => {
+  console.error("Global error handler:", err);
+
+  // If it's an apiError, return JSON
+  if (err.statusCode) {
+    return res.status(err.statusCode).json({
+      success: false,
+      message: err.message,
+      errors: err.errors || [],
+      stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
+    });
+  }
+
+  // For other errors, return generic error
+  return res.status(500).json({
+    success: false,
+    message: "Internal Server Error",
+    stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
+  });
+});
+
+// 🧠 404 Handler - Fixed route pattern
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route ${req.originalUrl} not found`,
+  });
+});
+
 export default app;

@@ -54,6 +54,17 @@ const providerSchema = new Schema({
     responseTimeHours: { type: Number, default: 24 }, // average response time
     completionRate: { type: Number, default: 0 }, // percentage
   },
+
+  // Stripe Connect account status (stripeAccountId is in base schema)
+  stripeConnectStatus: {
+    isVerified: { type: Boolean, default: false }, // charges_enabled && payouts_enabled
+    chargesEnabled: { type: Boolean, default: false },
+    payoutsEnabled: { type: Boolean, default: false },
+    detailsSubmitted: { type: Boolean, default: false },
+    connectedAt: { type: Date },
+    verifiedAt: { type: Date },
+    lastStatusCheck: { type: Date },
+  },
 });
 
 // Extend with base schema
@@ -91,6 +102,63 @@ providerSchema.methods.updateCompletionRate = function () {
       (this.stats.completedBookings / this.stats.totalBookings) * 100;
   }
   return this.save();
+};
+
+// Stripe account management methods
+providerSchema.methods.connectStripeAccount = function (
+  stripeAccountId,
+  accountDetails = {}
+) {
+  this.stripeAccountId = stripeAccountId;
+  this.stripeConnectStatus.connectedAt = new Date();
+  this.stripeConnectStatus.lastStatusCheck = new Date();
+
+  // Update capabilities if provided
+  if (accountDetails.charges_enabled !== undefined) {
+    this.stripeConnectStatus.chargesEnabled = accountDetails.charges_enabled;
+  }
+  if (accountDetails.payouts_enabled !== undefined) {
+    this.stripeConnectStatus.payoutsEnabled = accountDetails.payouts_enabled;
+  }
+  if (accountDetails.details_submitted !== undefined) {
+    this.stripeConnectStatus.detailsSubmitted =
+      accountDetails.details_submitted;
+  }
+
+  // Check if fully verified
+  this.updateStripeVerificationStatus();
+
+  // Return this for method chaining, don't auto-save
+  return this;
+};
+
+providerSchema.methods.updateStripeVerificationStatus = function () {
+  const isFullyVerified =
+    this.stripeConnectStatus.chargesEnabled &&
+    this.stripeConnectStatus.payoutsEnabled &&
+    this.stripeConnectStatus.detailsSubmitted;
+
+  if (isFullyVerified && !this.stripeConnectStatus.isVerified) {
+    this.stripeConnectStatus.isVerified = true;
+    this.stripeConnectStatus.verifiedAt = new Date();
+  } else if (!isFullyVerified && this.stripeConnectStatus.isVerified) {
+    this.stripeConnectStatus.isVerified = false;
+    this.stripeConnectStatus.verifiedAt = null;
+  }
+
+  this.stripeConnectStatus.lastStatusCheck = new Date();
+};
+
+providerSchema.methods.hasStripeAccount = function () {
+  return !!this.stripeAccountId;
+};
+
+providerSchema.methods.isStripeVerified = function () {
+  return this.stripeConnectStatus.isVerified;
+};
+
+providerSchema.methods.canReceivePayouts = function () {
+  return this.hasStripeAccount() && this.isStripeVerified();
 };
 
 // Virtual for profile completion percentage
