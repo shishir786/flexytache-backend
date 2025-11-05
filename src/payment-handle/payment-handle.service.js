@@ -207,8 +207,6 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
       throw new apiError(400, "Valid user ID is required", "");
     }
 
-    // Resolve the id against both User and Provider collections so a
-    // subscription created by a provider or a regular user is accepted.
     let user = await User.findOne(
       { _id: userId },
       { stripeAccountId: 1, email: 1 }
@@ -234,7 +232,6 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
       throw new apiError(404, "User or Provider not found or not verified", "");
     }
 
-    // Ensure metadata values are strings (Stripe requires string values)
     const safeMetadata = {};
     Object.entries(metadata || {}).forEach(([k, v]) => {
       try {
@@ -243,9 +240,8 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
         safeMetadata[k] = "";
       }
     });
-    // Always include userId as string
+
     safeMetadata.userId = userId?.toString?.() || String(userId);
-    // Include resolved userType so downstream systems can distinguish provider vs user
     safeMetadata.userType = userType || "User";
 
     // ✅ Create Stripe checkout session
@@ -258,7 +254,6 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
             product_data: {
               name: productName,
               description,
-              // attach metadata at product level as well (optional)
               metadata: safeMetadata,
             },
             unit_amount: Math.round(price * 100),
@@ -266,7 +261,7 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
           quantity: 1,
         },
       ],
-      // Ensure metadata values are strings to avoid Stripe validation errors
+
       metadata: safeMetadata,
       mode: "payment",
       success_url:
@@ -300,9 +295,6 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
     return {
       checkoutUrl: sessionStripe.url,
       sessionId: sessionStripe.id,
-      // Keep a minimal `raw` object for backward compatibility with frontend
-      // consumers that expect a `raw` field. Only include the id and metadata
-      // to avoid exposing the full Stripe session object.
       raw: { id: sessionStripe.id, metadata: sessionStripe.metadata },
     };
   } catch (error) {
@@ -321,11 +313,10 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
   }
 };
 
-// Create a Checkout Session specifically for Stripe recurring subscriptions
 const createCheckoutSessionForStripeSubscription = async (
   userId,
   {
-    priceValue, // in main currency units (e.g., 4.99)
+    priceValue,
     currency = "EUR",
     productName = "Premium Subscription",
     successUrl,
@@ -347,7 +338,6 @@ const createCheckoutSessionForStripeSubscription = async (
     });
     safeMetadata.userId = userId?.toString?.() || String(userId);
 
-    // Build a subscription-style price_data for Checkout
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [
@@ -369,7 +359,6 @@ const createCheckoutSessionForStripeSubscription = async (
       cancel_url: cancelUrl || `${process.env.FRONTEND_URL}/payment-cancel`,
     });
 
-    // Persist minimal payment record for reconciliation
     try {
       await paymentgateways.findOneAndUpdate(
         { sessionId: session.id },
@@ -408,7 +397,6 @@ const createCheckoutSessionForStripeSubscription = async (
   }
 };
 
-// Create a Checkout Session specifically for points purchases
 const createCheckoutSessionForPoints = async (
   userId,
   {
@@ -461,16 +449,11 @@ const createCheckoutSessionForPoints = async (
   }
 };
 
-// (provider-directed checkout session removed - not required)
-
-// Handle webhook events (process events into DB)
 const handleWebhookIntoDb = async (event) => {
   try {
     if (event.type === "checkout.session.completed") {
       const stripeSession = event.data.object;
 
-      // Only log a minimal, safe subset of the Stripe session to avoid
-      // storing or printing unused/empty fields that don't match our domain.
       console.log("handleWebhookIntoDb: checkout.session.completed", {
         id: stripeSession.id,
         metadata: stripeSession.metadata,
@@ -480,7 +463,6 @@ const handleWebhookIntoDb = async (event) => {
         amount_total: stripeSession.amount_total,
       });
 
-      // Log incoming session info (helpful for debugging in development)
       try {
         console.info(
           "Stripe webhook received: session.id=",
@@ -490,7 +472,6 @@ const handleWebhookIntoDb = async (event) => {
         );
       } catch (e) {}
 
-      // If this was a subscription Checkout session, reconcile subscription now
       if (
         stripeSession.mode === "subscription" ||
         stripeSession.metadata?.subscriptionId
@@ -526,7 +507,6 @@ const handleWebhookIntoDb = async (event) => {
               if (user) {
                 await user.activatePremiumMembership(sub.endDate, sub._id);
 
-                // Ensure payment record reflects the successful subscription checkout
                 try {
                   const pg = await paymentgateways.findOneAndUpdate(
                     { sessionId: stripeSession.id },
@@ -640,11 +620,9 @@ const handleWebhookIntoDb = async (event) => {
             "Error reconciling subscription from checkout session:",
             err
           );
-          // fallthrough to points handling when subscription reconciliation fails
         }
       }
 
-      // Prefer explicit metadata pointer but fall back to finding by session id
       const txId = stripeSession?.metadata?.pointsTransactionId;
       let tx = null;
 
@@ -656,8 +634,6 @@ const handleWebhookIntoDb = async (event) => {
       }
 
       if (!tx) {
-        // Try lookup by saved stripe session id to be resilient when metadata
-        // was not set or stripped by some intermediary.
         try {
           tx = await PointsTransaction.findOne({
             stripeSessionId: stripeSession.id,
@@ -668,13 +644,6 @@ const handleWebhookIntoDb = async (event) => {
               stripeSession.id
             );
 
-          // Update or create a payment record with the details reported by Stripe.
-          // Do NOT pass the Stripe session object as the Mongoose transaction
-          // session (that caused errors before). No mongoose session is used here.
-          // Use sessionId as the canonical upsert key. Including userId in the
-          // query can cause mismatches if the stored userId type differs
-          // between session creation and webhook processing.
-          // Determine canonical user id and userType: prefer userId, fall back to providerId
           const canonicalUserId =
             stripeSession.metadata?.userId ||
             stripeSession.metadata?.providerId ||
@@ -694,7 +663,6 @@ const handleWebhookIntoDb = async (event) => {
                 payment_intent: stripeSession.payment_intent,
                 payment_status: stripeSession.payment_status || "paid",
                 country: stripeSession.customer_details?.address?.country || "",
-                // Store Stripe customer ID and payment intent for future reference
                 stripeCustomerId: stripeSession.customer || null,
                 stripePaymentIntentId: stripeSession.payment_intent || null,
               },
@@ -702,7 +670,6 @@ const handleWebhookIntoDb = async (event) => {
             { new: true, upsert: true }
           );
 
-          // Log what was written so we can debug unpaid vs paid mismatches
           try {
             console.info("paymentgateways upsert (webhook-create):", {
               sessionId: stripeSession.id,
@@ -739,7 +706,6 @@ const handleWebhookIntoDb = async (event) => {
           }
         );
 
-        // If this session is for a payout (admin created checkout), handle payout here and skip PointsTransaction
         const payoutIdMeta = stripeSession.metadata?.payoutId;
         if (payoutIdMeta) {
           try {
@@ -751,7 +717,6 @@ const handleWebhookIntoDb = async (event) => {
               payout &&
               (payout.status === "approved" || payout.status === "pending")
             ) {
-              // Mark completed and persist Stripe session/payment intent
               payout.status = "completed";
               payout.completedDate = new Date();
               payout.stripePaymentIntentId =
@@ -764,7 +729,6 @@ const handleWebhookIntoDb = async (event) => {
                 `✅ Payout ${payoutIdMeta} completed automatically via checkout.session webhook`
               );
 
-              // Create payout transaction record
               try {
                 const TransactionService = (
                   await import("../transactions/transaction.service.js")
@@ -862,7 +826,6 @@ const handleWebhookIntoDb = async (event) => {
               }
             }
           } catch (e) {
-            // ignore config read failures and fall back
             console.warn(
               "Could not load PointsConfig to infer package points:",
               e?.message || e
@@ -870,7 +833,6 @@ const handleWebhookIntoDb = async (event) => {
           }
 
           if (packagePoints === null) {
-            // Fallback: infer points by dividing amount (in euros) by point rate
             const pointRate = (config && config.pointToEuroRate) || 1;
             packagePoints = Math.max(1, Math.round(amount / 100 / pointRate));
             bonusPoints = 0;
@@ -907,13 +869,10 @@ const handleWebhookIntoDb = async (event) => {
       }
 
       if (tx.status === "completed") {
-        // idempotent
         return { handled: true, skipped: true };
       }
 
-      // Update or create a payment record (ensure payment_status reflects Stripe)
       try {
-        // Ensure we update the same payment document keyed by sessionId only.
         const updatedPayment = await paymentgateways.findOneAndUpdate(
           { sessionId: stripeSession.id },
           {
@@ -949,7 +908,6 @@ const handleWebhookIntoDb = async (event) => {
         );
       }
 
-      // Atomically mark points transaction completed and attach payment intent
       let finalTx = tx;
       try {
         const updated = await PointsTransaction.findByIdAndUpdate(
@@ -987,7 +945,6 @@ const handleWebhookIntoDb = async (event) => {
         throw err;
       }
 
-      // credit user (try User first then Provider)
       let updated = await User.findByIdAndUpdate(
         tx.user,
         { $inc: { points: tx.totalPoints } },
@@ -1003,7 +960,6 @@ const handleWebhookIntoDb = async (event) => {
         userType = updated ? "Provider" : "Unknown";
       }
 
-      // create unified transaction record (completed)
       const amountEuros = (tx.amount || 0) / 100;
       try {
         await TransactionService.createPointsPurchaseTransaction({
@@ -1029,7 +985,6 @@ const handleWebhookIntoDb = async (event) => {
         );
       }
 
-      // notify admins of completed purchase
       try {
         await NotificationService.notifyAllAdmins({
           type: "points_purchase",
@@ -1058,7 +1013,6 @@ const handleWebhookIntoDb = async (event) => {
         transfer_data: paymentIntent.transfer_data?.destination,
       });
 
-      // Check if this PaymentIntent is for a payout by looking at metadata
       const payoutId = paymentIntent.metadata?.payoutId;
       if (payoutId) {
         try {
@@ -1066,7 +1020,6 @@ const handleWebhookIntoDb = async (event) => {
 
           const payout = await Payout.findById(payoutId);
           if (payout && payout.status === "approved") {
-            // Update payout status to completed
             payout.status = "completed";
             payout.completedDate = new Date();
             payout.stripePaymentIntentId = paymentIntent.id;
@@ -1076,7 +1029,6 @@ const handleWebhookIntoDb = async (event) => {
               `✅ Payout ${payoutId} completed automatically via webhook`
             );
 
-            // Create completion transaction record
             try {
               const TransactionService = (
                 await import("../transactions/transaction.service.js")
@@ -1099,7 +1051,6 @@ const handleWebhookIntoDb = async (event) => {
               );
             }
 
-            // Update provider's total payouts counter
             try {
               const { Provider } = await import(
                 "../users/schema/provider.model.js"
@@ -1114,7 +1065,6 @@ const handleWebhookIntoDb = async (event) => {
               );
             }
 
-            // Send notification to provider
             try {
               await NotificationService.createProviderNotification(
                 payout.providerId,
@@ -1147,7 +1097,6 @@ const handleWebhookIntoDb = async (event) => {
         }
       }
 
-      // If no payout found, log and continue
       console.log(
         "PaymentIntent succeeded but no matching payout found:",
         paymentIntent.id
@@ -1163,9 +1112,6 @@ const handleWebhookIntoDb = async (event) => {
   }
 };
 
-// Reconcile a checkout session by session id. This retrieves the session from
-// Stripe and forwards it to the same handler used by webhooks. This is useful
-// when webhooks are not configured or to provide a polling fallback.
 const reconcileCheckoutSession = async (sessionId) => {
   try {
     if (!sessionId) {
@@ -1177,8 +1123,6 @@ const reconcileCheckoutSession = async (sessionId) => {
       expand: ["payment_intent"],
     });
 
-    // Construct a synthetic event similar to what Stripe would send in a
-    // checkout.session.completed webhook and pass it to the existing handler.
     const event = {
       type: "checkout.session.completed",
       data: {
@@ -1195,11 +1139,6 @@ const reconcileCheckoutSession = async (sessionId) => {
 
 // -------------------- STRIPE CUSTOMER UTILITIES --------------------
 
-/**
- * Retrieve customer information from Stripe using customer ID
- * @param {string} stripeCustomerId - The Stripe customer ID
- * @returns {Promise<Object>} - Stripe customer object
- */
 const getStripeCustomer = async (stripeCustomerId) => {
   try {
     if (!stripeCustomerId) {
@@ -1214,11 +1153,6 @@ const getStripeCustomer = async (stripeCustomerId) => {
   }
 };
 
-/**
- * Find payment records by Stripe customer ID
- * @param {string} stripeCustomerId - The Stripe customer ID
- * @returns {Promise<Array>} - Array of payment gateway records
- */
 const findPaymentsByStripeCustomerId = async (stripeCustomerId) => {
   try {
     if (!stripeCustomerId) {
@@ -1238,19 +1172,14 @@ const findPaymentsByStripeCustomerId = async (stripeCustomerId) => {
   }
 };
 
-// (rest of your Stripe payment creation, retrieval, webhook, and DB query logic remains identical to your TS version, just without types)
-
 export default {
   createConnectedAccountAndOnboardingLinkIntoDb,
   updateOnboardingLinkIntoDb,
-  // legacy name kept for backward compatibility
   createCheckoutSessionForSubscription,
-  // new explicit export used by subscription controller
   createCheckoutSessionForStripeSubscription,
   createCheckoutSessionForPoints,
   handleWebhookIntoDb,
   reconcileCheckoutSession,
   getStripeCustomer,
   findPaymentsByStripeCustomerId,
-  // ... (include all remaining methods exactly as in your TS file)
 };
