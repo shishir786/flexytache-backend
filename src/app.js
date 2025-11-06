@@ -64,6 +64,7 @@ import transactionRouter from "./transactions/transaction.routes.js";
 import bookingRouter from "./userBookings/booking.routes.js";
 import userRouter from "./users/user.routes.js";
 import paymentHandleRouter from "./payment-handle/payment-handle.routes.js";
+import contactRouter from "./contact/contact.routes.js";
 
 app.use(`${prefix}/admin`, adminRouter);
 app.use(`${prefix}/auth`, authRoutes);
@@ -87,6 +88,7 @@ app.use(`${prefix}/reports`, reportRouter);
 app.use(`${prefix}/conversations`, conversationRoutes);
 app.use(`${prefix}/messages`, messageRoutes);
 app.use(`${prefix}/payment`, paymentHandleRouter);
+app.use(`${prefix}/contact`, contactRouter);
 
 // 🧠 Global Error Handler - MUST be after all routes
 app.use((err, req, res, next) => {
