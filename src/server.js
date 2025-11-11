@@ -35,17 +35,14 @@ connectDB()
       );
     }
 
-    // Start the subscription scheduler
     startSubscriptionScheduler();
 
-    // Start notification scheduled jobs
     ScheduledJobs.start();
 
     let server;
 
-    server = app.listen(process.env.PORT, () => {
-      // console.log(`navuboy app listening on port ${config.port}`);
-      console.log(`Server listening http://localhost:${process.env.PORT}`);
+    server = app.listen(process.env.PORT, "0.0.0.0", () => {
+      console.log(`✅ Server listening on http://0.0.0.0:${process.env.PORT}`);
     });
 
     connectSocket(server);
