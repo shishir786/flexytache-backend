@@ -1,5 +1,4 @@
-
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
 const resolutionSchema = new mongoose.Schema({
   notes: {
@@ -19,12 +18,12 @@ const reportSchema = new mongoose.Schema(
   {
     reporter: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
     },
     provider: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Provider',
+      ref: "Provider",
       required: true,
     },
     reason: {
@@ -36,15 +35,14 @@ const reportSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'resolved'],
-      default: 'pending',
+      enum: ["pending", "resolved"],
+      default: "pending",
     },
     resolution: resolutionSchema,
   },
   { timestamps: true }
 );
 
-const Report = mongoose.model('Report', reportSchema);
+const Report = mongoose.model("Report", reportSchema);
 
 export default Report;
-

@@ -11,7 +11,9 @@
     "test:verbose": "jest --verbose",
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "admin:seed": "node src/admin/admin.seeder.js seed"
+    "admin:seed": "node src/admin/admin.seeder.js seed",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "keywords": [],
   "author": "Abdullah Shishir",

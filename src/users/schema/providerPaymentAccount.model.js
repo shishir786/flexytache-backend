@@ -118,9 +118,11 @@ providerPaymentAccountSchema.methods.isReadyForWithdrawal = function () {
     case "stripe":
       return this.accountDetails.stripeAccountId;
     case "bank_transfer":
-      return this.accountDetails.bankName &&
-             this.accountDetails.accountNumber &&
-             this.accountDetails.accountHolderName;
+      return (
+        this.accountDetails.bankName &&
+        this.accountDetails.accountNumber &&
+        this.accountDetails.accountHolderName
+      );
     case "paypal":
       return this.accountDetails.paypalEmail;
     default:
@@ -148,7 +150,8 @@ providerPaymentAccountSchema.methods.getSafeDetails = function () {
       break;
     case "bank_transfer":
       safeDetails.bankName = this.accountDetails.bankName;
-      safeDetails.accountLastFour = this.accountDetails.accountNumber?.slice(-4);
+      safeDetails.accountLastFour =
+        this.accountDetails.accountNumber?.slice(-4);
       safeDetails.accountHolderName = this.accountDetails.accountHolderName;
       break;
     case "paypal":
@@ -160,7 +163,10 @@ providerPaymentAccountSchema.methods.getSafeDetails = function () {
 };
 
 // Static method to get provider's default account
-providerPaymentAccountSchema.statics.getDefaultAccount = async function (providerId, accountType = null) {
+providerPaymentAccountSchema.statics.getDefaultAccount = async function (
+  providerId,
+  accountType = null
+) {
   const query = { providerId, isActive: true };
 
   if (accountType) {
@@ -179,7 +185,9 @@ providerPaymentAccountSchema.statics.getDefaultAccount = async function (provide
 };
 
 // Static method to get provider's verified accounts
-providerPaymentAccountSchema.statics.getVerifiedAccounts = async function (providerId) {
+providerPaymentAccountSchema.statics.getVerifiedAccounts = async function (
+  providerId
+) {
   return await this.find({
     providerId,
     isActive: true,
@@ -215,15 +223,19 @@ providerPaymentAccountSchema.methods.validateAccountDetails = function () {
 
     case "bank_transfer":
       if (!this.accountDetails.bankName) errors.push("Bank name is required");
-      if (!this.accountDetails.accountNumber) errors.push("Account number is required");
-      if (!this.accountDetails.accountHolderName) errors.push("Account holder name is required");
+      if (!this.accountDetails.accountNumber)
+        errors.push("Account number is required");
+      if (!this.accountDetails.accountHolderName)
+        errors.push("Account holder name is required");
       if (!this.accountDetails.country) errors.push("Country is required");
       break;
 
     case "paypal":
       if (!this.accountDetails.paypalEmail) {
         errors.push("PayPal email is required");
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.accountDetails.paypalEmail)) {
+      } else if (
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.accountDetails.paypalEmail)
+      ) {
         errors.push("Valid PayPal email is required");
       }
       break;
@@ -232,6 +244,9 @@ providerPaymentAccountSchema.methods.validateAccountDetails = function () {
   return errors;
 };
 
-const ProviderPaymentAccount = mongoose.model("ProviderPaymentAccount", providerPaymentAccountSchema);
+const ProviderPaymentAccount = mongoose.model(
+  "ProviderPaymentAccount",
+  providerPaymentAccountSchema
+);
 
 export { ProviderPaymentAccount };

@@ -30,9 +30,12 @@ connectDB()
       await AdminSettings.initializeDefaults(anyAdmin._id);
       console.log("✅ Admin settings initialized");
     } else {
-      console.log(
-        "ℹ️  No admin found. Admin settings will be initialized when first admin is created."
-      );
+      console.log(`
+ℹ️  No admin found.
+   Admin settings will be initialized when the first admin is created.
+   To initiate Super Admin creation, run:
+   👉  npm run admin:seed
+`);
     }
 
     startSubscriptionScheduler();

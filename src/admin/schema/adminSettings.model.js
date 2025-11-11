@@ -46,7 +46,10 @@ const adminSettingsSchema = new mongoose.Schema(
 );
 
 // Static method to get a setting value
-adminSettingsSchema.statics.getSetting = async function (settingKey, defaultValue = null) {
+adminSettingsSchema.statics.getSetting = async function (
+  settingKey,
+  defaultValue = null
+) {
   try {
     const setting = await this.findOne({ settingKey, isActive: true });
     return setting ? setting.settingValue : defaultValue;
@@ -75,11 +78,11 @@ adminSettingsSchema.statics.updateSetting = async function (
       metadata: options.metadata || {},
     };
 
-    return await this.findOneAndUpdate(
-      { settingKey },
-      updateData,
-      { upsert: true, new: true, runValidators: true }
-    );
+    return await this.findOneAndUpdate({ settingKey }, updateData, {
+      upsert: true,
+      new: true,
+      runValidators: true,
+    });
   } catch (error) {
     console.error(`Error updating setting ${settingKey}:`, error);
     throw error;
@@ -129,7 +132,8 @@ adminSettingsSchema.statics.initializeDefaults = async function (adminId) {
         settingKey: "auto_approve_withdrawal_threshold",
         settingValue: 0,
         settingType: "number",
-        description: "Auto-approve withdrawals below this euro amount (0 = disabled)",
+        description:
+          "Auto-approve withdrawals below this euro amount (0 = disabled)",
         category: "payments",
         metadata: {
           minValue: 0,
@@ -159,7 +163,9 @@ adminSettingsSchema.statics.initializeDefaults = async function (adminId) {
 // Method to get all payment-related settings
 adminSettingsSchema.statics.getPaymentSettings = async function () {
   try {
-    return await this.find({ category: "payments", isActive: true }).sort({ settingKey: 1 });
+    return await this.find({ category: "payments", isActive: true }).sort({
+      settingKey: 1,
+    });
   } catch (error) {
     console.error("Error fetching payment settings:", error);
     throw error;

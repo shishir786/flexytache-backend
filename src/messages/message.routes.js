@@ -3,7 +3,6 @@ import { verifyJWT } from "../middlewares/auth.middleware.js";
 import apiError from "../utility/api-error.js";
 import MessageController from "./message.controller.js";
 
-
 const router = express.Router();
 
 // Helper middleware to parse files & JSON data
@@ -13,19 +12,14 @@ const parseFilesMiddleware = (fields) => (req, _res, next) => {
       req.body = JSON.parse(req.body.data);
     }
 
-
     next();
   } catch (error) {
-    next(new apiError( 404,"Invalid JSON data", error));
+    next(new apiError(404, "Invalid JSON data", error));
   }
 };
 
 // New message
-router.post(
-  "/new_message",
-  verifyJWT,
-  MessageController.new_message
-);
+router.post("/new_message", verifyJWT, MessageController.new_message);
 
 // Update message by ID
 router.patch(

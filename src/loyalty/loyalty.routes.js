@@ -5,7 +5,6 @@ import { getCouponHistory, getLoyaltyProgress } from "./loyalty.controller.js";
 
 const router = Router();
 
-
 const requireUserRole = (req, res, next) => {
   if (req.user?.role !== "user") {
     throw new apiError(403, "This endpoint is available to users only");

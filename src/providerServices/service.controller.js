@@ -338,20 +338,18 @@ const getServicesByCategory = asyncHandler(async (req, res) => {
 
     if (!cat) {
       // No matching category by slug/name — return empty page (consistent with frontend expectations)
-      return res
-        .status(200)
-        .json(
-          new apiResponse(
-            200,
-            {
-              services: [],
-              totalPages: 0,
-              currentPage: parseInt(page),
-              total: 0,
-            },
-            "Services by category retrieved successfully"
-          )
-        );
+      return res.status(200).json(
+        new apiResponse(
+          200,
+          {
+            services: [],
+            totalPages: 0,
+            currentPage: parseInt(page),
+            total: 0,
+          },
+          "Services by category retrieved successfully"
+        )
+      );
     }
 
     categoryId = cat._id;
