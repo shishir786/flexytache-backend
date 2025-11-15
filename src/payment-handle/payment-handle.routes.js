@@ -2,6 +2,10 @@ import express from "express";
 import bodyParser from "body-parser";
 import paymentController from "./payment-handle.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import {
+  verifyAdminJWT,
+  requireAnyPermission,
+} from "../middlewares/adminAuth.middleware.js";
 
 // NOTE: This debug route is temporary and intended to help local/dev reconciliation
 // of Stripe Checkout sessions. It triggers server-side reconciliation of a
@@ -50,6 +54,55 @@ router.post(
   verifyJWT,
   paymentController.createCheckoutSession
 );
+
+// -------------------------
+// ADMIN: Payment gateway records
+// -------------------------
+router
+  .route("/admin/all")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("view_payments", "manage_payments"),
+    async (req, res, next) => {
+      try {
+        // dynamic import to avoid circular initialization issues
+        const ctrl = await import("./payment-handle.controller.js");
+        await ctrl.default.getAllPaymentGateways(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+router
+  .route("/admin/download.csv")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("view_payments", "manage_payments"),
+    async (req, res, next) => {
+      try {
+        const ctrl = await import("./payment-handle.controller.js");
+        await ctrl.default.downloadPaymentGatewaysCSV(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+router
+  .route("/admin/download.xlsx")
+  .get(
+    verifyAdminJWT,
+    requireAnyPermission("view_payments", "manage_payments"),
+    async (req, res, next) => {
+      try {
+        const ctrl = await import("./payment-handle.controller.js");
+        await ctrl.default.downloadPaymentGatewaysXLSX(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 
 // provider-directed checkout route removed (not required)
 

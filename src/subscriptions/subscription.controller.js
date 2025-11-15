@@ -121,8 +121,10 @@ const subscribeToPremium = asyncHandler(async (req, res) => {
         priceValue: config.monthlyPrice,
         currency: config.currency,
         productName: `Premium Subscription (${userType})`,
-        successUrl: `${process.env.FRONTEND_URL}/subscriptions/success`,
-        cancelUrl: `${process.env.FRONTEND_URL}/subscriptions/cancel`,
+        // Let the payment helper build the success URL so it includes the
+        // Stripe {CHECKOUT_SESSION_ID} placeholder and returnTo param.
+        // The helper will use ORIGIN / FRONTEND_URL or fallback to localhost.
+        returnTo: "/subscription",
         metadata: {
           subscriptionId: subscription._id.toString(),
           userType: userType,

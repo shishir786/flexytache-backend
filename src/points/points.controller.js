@@ -168,8 +168,9 @@ const purchasePoints = asyncHandler(async (req, res) => {
       // description: `${selectedPackage.points} points${selectedPackage.bonusPoints ? ` + ${selectedPackage.bonusPoints} bonus` : ""}`,
       // metadata,
       description: `Point Purchase: ${basePoints} points`,
-      successUrl: `${process.env.FRONTEND_URL}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${process.env.FRONTEND_URL}/payments/cancel`,
+      // Let payment helper construct success/cancel URLs so they include
+      // the proper {CHECKOUT_SESSION_ID} placeholder and returnTo param.
+      returnTo: "/payments",
     });
 
   tx.stripeSessionId = sessionResult.sessionId;

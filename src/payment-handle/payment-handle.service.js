@@ -7,7 +7,6 @@ import { PointsTransaction } from "../points/schema/pointsTransaction.model.js";
 import { PointsConfig } from "../points/schema/pointsConfig.model.js";
 import TransactionService from "../transactions/transaction.service.js";
 import NotificationService from "../notifications/notification.service.js";
-import app from "../app.js";
 import paymentgateways from "./schema/payment.model.js";
 import { Payout } from "../payouts/schema/payout.model.js";
 import mongoose from "mongoose";
@@ -195,6 +194,8 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
       metadata = {},
       successUrl,
       cancelUrl,
+      // optional returnTo path for frontend redirect
+      returnTo = "/payments",
       currency = "USD",
       productName = "Subscription Service",
     } = paymentDetails;
@@ -244,6 +245,19 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
     safeMetadata.userId = userId?.toString?.() || String(userId);
     safeMetadata.userType = userType || "User";
 
+    // Determine origin for redirects
+    const origin =
+      process.env.ORIGIN ||
+      process.env.CHECKOUT_ORIGIN ||
+      process.env.FRONTEND_URL ||
+      "http://localhost:3000";
+
+    // Build default successUrl and cancelUrl if not provided
+    const defaultSuccessUrl = `${origin}/payments/success?session_id={CHECKOUT_SESSION_ID}&returnTo=${encodeURIComponent(
+      returnTo
+    )}`;
+    const defaultCancelUrl = `${origin}/payments/cancel`;
+
     // ✅ Create Stripe checkout session
     const sessionStripe = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -264,10 +278,8 @@ const createCheckoutSessionForSubscription = async (userId, paymentDetails) => {
 
       metadata: safeMetadata,
       mode: "payment",
-      success_url:
-        successUrl ||
-        `${process.env.CHECKOUT_SUCCESS_URL}?sessionId={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelUrl || process.env.CHECKOUT_CANCEL_URL,
+      success_url: successUrl || defaultSuccessUrl,
+      cancel_url: cancelUrl || defaultCancelUrl,
     });
 
     if (!sessionStripe?.id || !sessionStripe?.url) {
@@ -324,6 +336,8 @@ const createCheckoutSessionForStripeSubscription = async (
     metadata = {},
     interval = "month",
     intervalCount = 1,
+    // optional returnTo path (frontend route to redirect the user after success)
+    returnTo = "/subscription",
   }
 ) => {
   try {
@@ -337,6 +351,15 @@ const createCheckoutSessionForStripeSubscription = async (
       }
     });
     safeMetadata.userId = userId?.toString?.() || String(userId);
+
+    // Determine origin for building redirect URLs. Prefer explicit ORIGIN, then FRONTEND_URL, then localhost fallback.
+    const origin =
+      process.env.ORIGIN || process.env.FRONTEND_URL || "http://localhost:3000";
+
+    // Build default successUrl that includes the Stripe placeholder for session id
+    const defaultSuccessUrl = `${origin}/subscriptions/success?session_id={CHECKOUT_SESSION_ID}&returnTo=${encodeURIComponent(
+      returnTo
+    )}`;
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -353,10 +376,8 @@ const createCheckoutSessionForStripeSubscription = async (
       ],
       mode: "subscription",
       metadata: safeMetadata,
-      success_url:
-        successUrl ||
-        `${process.env.FRONTEND_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelUrl || `${process.env.FRONTEND_URL}/payment-cancel`,
+      success_url: successUrl || defaultSuccessUrl,
+      cancel_url: cancelUrl || `${origin}/subscriptions/cancel`,
     });
 
     try {
