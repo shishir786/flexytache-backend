@@ -26,7 +26,7 @@ export const seedSuperAdmin = async () => {
     // Default super admin data
     const superAdminData = {
       fullname: "Super Admin",
-      email: "admin@example.com",
+      email: "dalilazerrouki57100@hotmail.fr",
       password: "Admin@123",
       adminLevel: "super_admin",
       permissions: [

@@ -89,9 +89,15 @@ function createTransporter() {
   const emailService = process.env.EMAIL_SERVICE; // e.g., 'gmail'
   const emailUser = process.env.EMAIL_USER;
   const emailPass = process.env.EMAIL_PASSWORD;
+  const emailHost = process.env.EMAIL_HOST;
+  const emailPort = process.env.EMAIL_PORT
+    ? Number(process.env.EMAIL_PORT)
+    : undefined;
+  const emailSecure = process.env.EMAIL_SECURE === "true";
 
   if (smtpHost && smtpPort && smtpUser && smtpPass) {
     const secure = process.env.SMTP_SECURE === "true" || smtpPort === 465;
+    console.log("ContactEmail: using SMTP transport (SMTP_*)");
     return nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
@@ -100,8 +106,21 @@ function createTransporter() {
     });
   }
 
+  // Fallback to EMAIL_HOST/EMAIL_PORT (legacy/alternate env names)
+  if (emailHost && emailPort && emailUser && emailPass) {
+    const secure = emailSecure || emailPort === 465;
+    console.log("ContactEmail: using SMTP transport (EMAIL_HOST/EMAIL_PORT)");
+    return nodemailer.createTransport({
+      host: emailHost,
+      port: emailPort,
+      secure,
+      auth: { user: emailUser, pass: emailPass },
+    });
+  }
+
   if (emailService && emailUser && emailPass) {
     // nodemailer supports the 'service' option for well-known providers
+    console.log("ContactEmail: using service transport (EMAIL_SERVICE)");
     return nodemailer.createTransport({
       service: emailService,
       auth: { user: emailUser, pass: emailPass },
