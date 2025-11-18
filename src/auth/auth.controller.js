@@ -269,56 +269,49 @@ const upgradeToProvider = asyncHandler(async (req, res) => {
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email) {
-    throw new apiError(400, "Email is required");
-  }
+  if (!email) throw new apiError(400, "Email is required");
+  if (!password) throw new apiError(400, "Password is required");
 
-  if (!password) {
-    throw new apiError(400, "Password is required");
-  }
-
-  // Simple email-only login
   const searchQuery = { email: email.toLowerCase().trim() };
 
-  // Try to find user in both collections (provider first, then user)
   let user = await Provider.findOne(searchQuery);
-
-  // If found in Provider collection, make sure no duplicate User exists
   if (user) {
-    // Clean up any duplicate User record (for accounts upgraded before the fix)
     await User.findOneAndDelete(searchQuery);
   } else {
-    // If not found in Provider, check User collection
     user = await User.findOne(searchQuery);
   }
 
-  if (!user) {
-    throw new apiError(404, "User does not exist");
-  }
+  if (!user) throw new apiError(404, "User does not exist");
 
   const isPasswordValid = await user.isPasswordCorrect(password);
-  if (!isPasswordValid) {
-    throw new apiError(401, "Invalid credentials");
-  }
+  if (!isPasswordValid) throw new apiError(401, "Invalid credentials");
 
   const { accessToken, refreshToken } =
     await generateAccessAndRefreshToken(user);
 
-  // Format user for response with firstName and lastName
   const formattedUser = formatUserForResponse(user);
   delete formattedUser.password;
   delete formattedUser.refreshToken;
 
-  const options = {
+  // 🔥 Cookie age based on your env expiration values
+  const accessTokenOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
+    maxAge: 24 * 60 * 60 * 1000, // 1 day
+  };
+
+  const refreshTokenOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 10 * 24 * 60 * 60 * 1000, // 10 days
   };
 
   return res
     .status(200)
-    .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
+    .cookie("accessToken", accessToken, accessTokenOptions)
+    .cookie("refreshToken", refreshToken, refreshTokenOptions)
     .json(
       new apiResponse(
         200,
@@ -381,18 +374,25 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
     const UserModel = userType === "provider" ? Provider : User;
     const user = await UserModel.findById(decodedToken?._id);
 
-    if (!user) {
-      throw new apiError(401, "Invalid refresh token");
-    }
+    if (!user) throw new apiError(401, "Invalid refresh token");
 
     if (incomingRefreshToken !== user?.refreshToken) {
       throw new apiError(401, "Refresh token is expired or used");
     }
 
-    const options = {
+    // 🔥 Cookie age based on env values
+    const accessTokenOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    };
+
+    const refreshTokenOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 10 * 24 * 60 * 60 * 1000, // 10 days
     };
 
     const { accessToken, refreshToken: newRefreshToken } =
@@ -400,8 +400,8 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
     return res
       .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", newRefreshToken, options)
+      .cookie("accessToken", accessToken, accessTokenOptions)
+      .cookie("refreshToken", newRefreshToken, refreshTokenOptions)
       .json(
         new apiResponse(
           200,
