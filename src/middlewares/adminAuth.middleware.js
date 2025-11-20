@@ -90,9 +90,6 @@ export const verifyAdminJWT = asyncHandler(async (req, res, next) => {
       throw new apiError(401, "Admin access required");
     }
 
-    // Include refreshToken in the loaded admin document to avoid accidental
-    // deletion if controllers call save() on the admin object later during
-    // the request lifecycle. Responses must not leak the refreshToken.
     const admin = await Admin.findById(decodedToken?._id).select("-password");
 
     if (!admin) {
@@ -127,9 +124,7 @@ export const requirePermission = (permission) => {
     }
 
     const adminLevelKey = req.admin?.adminLevel || "moderator";
-    // Combine stored permissions with defaults for the admin level.
-    // This ensures admins retain their explicit permissions while still
-    // granting level-default view permissions when needed.
+
     const storedPerms = Array.isArray(req.admin.permissions)
       ? req.admin.permissions
       : [];

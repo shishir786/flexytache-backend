@@ -104,15 +104,25 @@ const adminLogin = asyncHandler(async (req, res) => {
     "-password -refreshToken"
   );
 
-  const options = {
+  // Set cookie options similar to user login
+  const accessTokenOptions = {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 24 * 60 * 60 * 1000, // 1 day
+  };
+
+  const refreshTokenOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 10 * 24 * 60 * 60 * 1000, // 10 days
   };
 
   return res
     .status(200)
-    .cookie("accessToken", accessToken, options)
-    .cookie("refreshToken", refreshToken, options)
+    .cookie("accessToken", accessToken, accessTokenOptions)
+    .cookie("refreshToken", refreshToken, refreshTokenOptions)
     .json(
       new apiResponse(
         200,
@@ -154,9 +164,6 @@ const adminLogout = asyncHandler(async (req, res) => {
 
 // Get Current Admin
 const getCurrentAdmin = asyncHandler(async (req, res) => {
-  // Re-fetch the admin for response to ensure sensitive fields like
-  // refreshToken are not returned to the client even though we include
-  // them in req.admin for internal operations.
   const adminSafe = await Admin.findById(req.admin._id).select(
     "-password -refreshToken"
   );
@@ -249,7 +256,6 @@ const getAllAdmins = asyncHandler(async (req, res) => {
   if (adminLevel) filter.adminLevel = adminLevel;
   if (isActive !== undefined) filter.isActive = isActive === "true";
 
-  // If a search query is provided, search fullname, email or contactNumber (case-insensitive)
   if (q) {
     const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     filter.$or = [
