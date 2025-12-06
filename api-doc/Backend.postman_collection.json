@@ -1,0 +1,4324 @@
+{
+	"info": {
+		"_postman_id": "2b265073-aa36-4de0-a1f4-f19963fe7e09",
+		"name": "Daliliah Backend",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "47395291",
+		"_collection_link": "https://shishir-sparktech-1006282.postman.co/workspace/Shishir's-Workspace~ec047363-3f0e-4e92-88a5-d830d350a0ed/collection/47395291-2b265073-aa36-4de0-a1f4-f19963fe7e09?action=share&source=collection_link&creator=47395291"
+	},
+	"item": [
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "admin forget pass",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"abdullahshishir19@gmail.com\"\n\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/forgot-password",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"forgot-password"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "admin logout",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "// {\n//   \"email\": \"jean.dupont@example.com\",\n//   \"password\": \"password123\"\n// }\n\n{\n  \"email\": \"admin@example.com\",\n  \"password\": \"Admin@123\"\n}",
+							"options": {
+								"raw": {
+									"language": "text"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/logout",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"logout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "admin otp verify",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"otp\":\"338856\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/verify-reset-otp",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"verify-reset-otp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "admin reset password",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"newPassword\": \"123123\",\n  \"confirmPassword\": \"123123\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/reset-password",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"reset-password"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "admin-login",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "// {\n//   \"email\": \"jean.dupont@example.com\",\n//   \"password\": \"password123\"\n// }\n\n\n{\n\n  \"email\": \"admin@example.com\",\n  \"password\": \"Admin@123\"\n\n//   \"email\": \"abdullahshishir19@gmail.com\",\n//   \"password\": \"121212\"\n\n//   \"email\": \"alicej1@example.com\",\n//   \"password\": \"alice!234\"\n\n}\n\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/login",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "admin-login Copy",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "// {\n//   \"email\": \"jean.dupont@example.com\",\n//   \"password\": \"password123\"\n// }\n\n\n{\n\n  \"email\": \"admin@example.com\",\n  \"password\": \"Admin@123\"\n\n//   \"email\": \"abdullahshishir19@gmail.com\",\n//   \"password\": \"121212\"\n\n//   \"email\": \"alicej1@example.com\",\n//   \"password\": \"alice!234\"\n\n}\n\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/login",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "all admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/admin/all",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"all"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "change pasword",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"oldPassword\": \"121212\",\n  \"newPassword\": \"Admin@123\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/me/change-password",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"me",
+								"change-password"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "// {\n//   \"fullname\": \"New Admin\",\n//   \"email\": \"abdullahshishir19@gmail.com\",\n//   \"password\": \"123@123\",\n//   \"adminLevel\": \"moderator\",\n//   \"permissions\": [\"manage_blogs\"],\n//   \"managedSections\": [\"blogs\"]\n// }\n\n\n// {\n//   \"fullname\": \"Alice Johnson\",\n//   \"email\": \"alicej1@example.com\",\n//   \"password\": \"alice!234\",\n//   \"adminLevel\": \"admin\",\n//   \"permissions\": [\"view_blogs\",\"view_admins\"],\n//   \"managedSections\": [\"blogs\"]\n// }\n\n{\n  \"fullname\": \"John Doe\", \n  \"email\": \"john@example.com\",\n  \"password\": \"password123\",\n  \"adminLevel\": \"moderator\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/create",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"create"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/admin/68e170944276e9790b6cc4c4",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"68e170944276e9790b6cc4c4"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get own profile",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/admin/me",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "search admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/admin/all?search=john?search=john",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"all"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "john"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "specific admin's profile update",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullname\": \"Updated Manager Name\",\n  \"contactNumber\":\"06 12 34 56 77\",\n  \"adminLevel\": \"moderator\"\n\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/68defccda7f7e975ba705f72",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"68defccda7f7e975ba705f72"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "specific admin's profile",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/admin/68defccda7f7e975ba705f72",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"68defccda7f7e975ba705f72"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update own profile",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "fullname",
+									"value": "Super Admin",
+									"type": "default"
+								},
+								{
+									"key": "profileImage",
+									"value": [
+										"C:\\Users\\Abdullah Shishir\\Downloads\\1149700.jpg"
+									],
+									"type": "default",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/me",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "resend otp",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{ \"email\": \"admin@example.com\" }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/resend-reset-otp",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"resend-reset-otp"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "change-password",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "",
+								"value": "",
+								"type": "default"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"oldPassword\": \"121212\",\n    \"newPassword\": \"123123\"\n  }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/change-password",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"change-password"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "current-user",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
+								"type": "default"
+							}
+						],
+						"url": {
+							"raw": "{{base-url}}/auth/me",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "forget-password",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"shishirds786@gmail.com\"\n\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/forgot-password",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"forgot-password"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "login",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n// User\n\n  \"email\": \"shishirds786@gmail.com\",\n  \"password\": \"123123\"\n\n//   \"email\": \"hsaon.sparktech@gmail.com\",\n//   \"password\": \"123123\"\n\n//   \"email\": \"ds0101@atomicmail.io\",\n//   \"password\": \"123123\"\n\n//   \"email\": \"ds010@atomicmail.io\",\n//   \"password\": \"123123\"\n\n// Provider\n\n//   \"email\": \"shishir.sparktech@gmail.com\",\n//   \"password\": \"password123\"\n\n//   \"email\": \"yoyo@gmail.com\",\n//   \"password\": \"123123\"\n  \n//     \"email\": \"rj001@atomicmail.io\",\n//   \"password\": \"123123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/login",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "login Copy",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n// User\n\n  \"email\": \"shishirds786@gmail.com\",\n  \"password\": \"123123\"\n\n//   \"email\": \"hsaon.sparktech@gmail.com\",\n//   \"password\": \"123123\"\n\n//   \"email\": \"ds0101@atomicmail.io\",\n//   \"password\": \"123123\"\n\n//   \"email\": \"ds010@atomicmail.io\",\n//   \"password\": \"123123\"\n\n// Provider\n\n//   \"email\": \"shishir.sparktech@gmail.com\",\n//   \"password\": \"password123\"\n\n//   \"email\": \"yoyo@gmail.com\",\n//   \"password\": \"123123\"\n  \n//     \"email\": \"rj001@atomicmail.io\",\n//   \"password\": \"123123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/login",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "logout",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/auth/logout",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "otp-verify",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"otp\": \"310207\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/verify-reset-otp",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"verify-reset-otp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "refresh access token",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"password\": \"121212\"\n\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"password\": \"123123\"\n\n  \"email\": \"shishir.sparktech@gmail.com\",\n  \"password\": \"password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "text"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/refresh-token",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"refresh-token"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Register",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "// {\n//   \"firstName\": \"DS\",\n//   \"lastName\": \"Shishir\",\n//   \"email\": \"shishirds786@gmail.com\",\n//   \"mobile\": \"06 12 34 56 77\",\n//   \"password\": \"password123\"\n// }\n{\n  \"firstName\": \"Yo Yo\",\n  \"lastName\": \"Honey Singh\",\n  \"email\": \"ds0101@atomicmail.io\",\n  \"mobile\": \"06 42 11 46 67\",\n  \"password\": \"123123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/register",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "resend otp",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"shishirds786@gmail.com\"\n\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/resend-reset-otp",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"resend-reset-otp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "reset-password",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJ1c2VyVHlwZSI6InVzZXIiLCJwdXJwb3NlIjoicGFzc3dvcmQtcmVzZXQiLCJpYXQiOjE3NTkyNzEzODMsImV4cCI6MTc1OTI3MjI4M30.Igs97_ESo59v0pRR3sNF5ees5ynyuk8duApAq76r0ko",
+								"type": "default"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"newPassword\": \"121212\",\n  \"confirmPassword\": \"121212\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/reset-password",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"reset-password"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "blog",
+			"item": [
+				{
+					"name": "all blog",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/blogs",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"blogs"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create blog",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "The Coffee That Lied to Me",
+									"type": "default"
+								},
+								{
+									"key": "body",
+									"value": "This morning, my coffee promised me energy, focus, and motivation.\nBy the second sip, I believed it.\nBy the third, I was unstoppable.\nBy the fourth... I was scrolling memes for 45 minutes straight.\n\nHonestly, coffee is just an emotional support beverage at this point — hot optimism in a mug.",
+									"type": "default"
+								},
+								{
+									"key": "excerpt",
+									"value": "funny blog",
+									"type": "default"
+								},
+								{
+									"key": "image",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
+									],
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/blogs",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"blogs"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create blog Copy",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "The Coffee That Lied to Me",
+									"type": "default"
+								},
+								{
+									"key": "body",
+									"value": "This morning, my coffee promised me energy, focus, and motivation.\nBy the second sip, I believed it.\nBy the third, I was unstoppable.\nBy the fourth... I was scrolling memes for 45 minutes straight.\n\nHonestly, coffee is just an emotional support beverage at this point — hot optimism in a mug.",
+									"type": "default"
+								},
+								{
+									"key": "excerpt",
+									"value": "funny blog",
+									"type": "default"
+								},
+								{
+									"key": "image",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/1149700.jpg"
+									],
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/blogs",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"blogs"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete blog",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "body",
+									"value": "There are few universal mysteries in life. Why do we yawn when others do? Why does toast always fall butter-side down? And, most importantly, where do all the missing socks go?\n\nI’m convinced — and hear me out — that socks have a secret underground society. The moment you close that dryer door, they’re exchanging glances, whispering plans like, “Tonight’s the night, lads. Freedom awaits.”\n\nExhibit A: The Solo Sock Drawer\n\nWe all have it. A sad, lonely drawer full of single socks — their partners gone without a trace. You tell yourself, “I’ll find the match eventually.”\nYou won’t. That drawer is now a textile graveyard.\n\nExhibit B: The Escape Routes\n\nEver notice how one sock clings to the drum of the washer, just out of sight? Or how another shows up weeks later in your bedsheet, pretending it’s been there all along?\nYeah, that’s not coincidence. That’s strategy.\n\nExhibit C: The Disguises\n\nSometimes a sock won’t run away — it’ll pretend to be something else. It’ll stretch itself into a sad-looking dust rag or mysteriously “become” your dog’s new toy. Don’t be fooled. That sock chose this new identity.\n\nThe Great Sock Conspiracy\n\nHere’s my theory: once enough socks escape, they meet in some secret cotton commune, probably living their best lives as mismatched freedom fighters. They’re somewhere warm, sipping detergent-free coconut water, laughing at us folding towels.\n\nThe Moral\n\nMaybe, instead of fighting the chaos, we should embrace it.\nWear mismatched socks. Make it fashion. Confuse your enemies. Befriend the chaos.\n\nBecause at the end of the day, maybe it’s not that we lose socks — maybe they just find themselves.",
+									"type": "default"
+								},
+								{
+									"key": "excerpt",
+									"value": "funny blog",
+									"type": "default"
+								},
+								{
+									"key": "image",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/1149474.jpg"
+									],
+									"type": "default"
+								},
+								{
+									"key": "title",
+									"value": "The Great Laundry Debate: Are Socks Secretly Plotting Against Us?",
+									"type": "default"
+								},
+								{
+									"key": "title",
+									"value": "First blog",
+									"type": "default",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/blogs/68e43eeb51c6205709ea2f8c",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"blogs",
+								"68e43eeb51c6205709ea2f8c"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "edit blog",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "body",
+									"value": "There are few universal mysteries in life. Why do we yawn when others do? Why does toast always fall butter-side down? And, most importantly, where do all the missing socks go?\n\nI’m convinced — and hear me out — that socks have a secret underground society. The moment you close that dryer door, they’re exchanging glances, whispering plans like, “Tonight’s the night, lads. Freedom awaits.”\n\nExhibit A: The Solo Sock Drawer\n\nWe all have it. A sad, lonely drawer full of single socks — their partners gone without a trace. You tell yourself, “I’ll find the match eventually.”\nYou won’t. That drawer is now a textile graveyard.\n\nExhibit B: The Escape Routes\n\nEver notice how one sock clings to the drum of the washer, just out of sight? Or how another shows up weeks later in your bedsheet, pretending it’s been there all along?\nYeah, that’s not coincidence. That’s strategy.\n\nExhibit C: The Disguises\n\nSometimes a sock won’t run away — it’ll pretend to be something else. It’ll stretch itself into a sad-looking dust rag or mysteriously “become” your dog’s new toy. Don’t be fooled. That sock chose this new identity.\n\nThe Great Sock Conspiracy\n\nHere’s my theory: once enough socks escape, they meet in some secret cotton commune, probably living their best lives as mismatched freedom fighters. They’re somewhere warm, sipping detergent-free coconut water, laughing at us folding towels.\n\nThe Moral\n\nMaybe, instead of fighting the chaos, we should embrace it.\nWear mismatched socks. Make it fashion. Confuse your enemies. Befriend the chaos.\n\nBecause at the end of the day, maybe it’s not that we lose socks — maybe they just find themselves.\n\nDS Try",
+									"type": "default"
+								},
+								{
+									"key": "excerpt",
+									"value": "funny blog",
+									"type": "default"
+								},
+								{
+									"key": "image",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/1149474.jpg"
+									],
+									"type": "default"
+								},
+								{
+									"key": "title",
+									"value": "The Great Laundry Debate: Are Socks Secretly Plotting Against Us?",
+									"type": "default"
+								},
+								{
+									"key": "title",
+									"value": "First blog",
+									"type": "default",
+									"disabled": true
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/blogs/68e43e0c579112599720c6dc",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"blogs",
+								"68e43e0c579112599720c6dc"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get single blog by slug/id",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/blogs/the-great-laundry-debate-are-socks-secretly-plotting-against-us",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"blogs",
+								"the-great-laundry-debate-are-socks-secretly-plotting-against-us"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "legal doc",
+			"item": [
+				{
+					"name": "create about us",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRkNTRhMjc4NjhkZDkxNGNkYjM3N2QiLCJlbWFpbCI6ImFkbWluQGV4YW1wbGUuY29tIiwiZnVsbG5hbWUiOiJTdXBhciBBZG1pbiIsInJvbGUiOiJhZG1pbiIsImFkbWluTGV2ZWwiOiJzdXBlcl9hZG1pbiIsInBlcm1pc3Npb25zIjpbIm1hbmFnZV91c2VycyIsIm1hbmFnZV9wcm92aWRlcnMiLCJtYW5hZ2VfY2F0ZWdvcmllcyIsIm1hbmFnZV9ib29raW5ncyIsIm1hbmFnZV9zZXJ2aWNlcyIsIm1hbmFnZV9hZG1pbnMiLCJ2aWV3X2FuYWx5dGljcyIsIm1hbmFnZV9zZXR0aW5ncyJdLCJpYXQiOjE3NTk3NzQ5MDEsImV4cCI6MTc1OTg2MTMwMX0.HcEL1hlFtZSJQI9Igszbxi6N-AMvBiH5jCHceGVZQX8",
+								"type": "default"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"content\": \"<h1>About Us</h1>\\n\\n<p>Last updated: October 6, 2025</p>\\n\\n<p>Welcome to our Privacy Policy. Your privacy is critically important to us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or use our services.</p>\\n\\n<h2>1. Information We Collect</h2>\\n<p>We collect information from you when you visit our website, register an account, fill out a form, or interact with our services. The types of data we may collect include:</p>\\n<ul>\\n  <li><strong>Personal Information:</strong> such as your name, email address, phone number, or any other information you voluntarily provide.</li>\\n  <li><strong>Usage Data:</strong> information automatically collected when you access our site, such as your IP address, browser type, operating system, referring URLs, and pages viewed.</li>\\n  <li><strong>Cookies and Tracking Technologies:</strong> small data files stored on your device that help us improve user experience, analyze traffic, and personalize content.</li>\\n</ul>\\n\\n<h2>2. How We Use Your Information</h2>\\n<p>We use the information we collect for the following purposes:</p>\\n<ul>\\n  <li>To provide and maintain our services.</li>\\n  <li>To improve, personalize, and expand our website.</li>\\n  <li>To communicate with you, including for customer support and updates.</li>\\n  <li>To send you promotional content and marketing information (only if you have opted in).</li>\\n  <li>To comply with legal obligations and prevent fraudulent activities.</li>\\n</ul>\\n\\n<h2>3. Sharing Your Information</h2>\\n<p>We do not sell or rent your personal information. However, we may share information in the following situations:</p>\\n<ul>\\n  <li>With trusted service providers who help us operate our website and services.</li>\\n  <li>To comply with legal requirements, enforce our policies, or protect our rights.</li>\\n  <li>In connection with a business transfer such as a merger, acquisition, or sale of assets.</li>\\n</ul>\\n\\n<h2>4. Data Retention</h2>\\n<p>We retain your information only as long as necessary to fulfill the purposes described in this policy, unless a longer retention period is required or permitted by law.</p>\\n\\n<h2>5. Security of Your Information</h2>\\n<p>We use administrative, technical, and physical safeguards to protect your information. However, please note that no method of transmission over the Internet is 100% secure, and we cannot guarantee absolute security.</p>\\n\\n<h2>6. Your Data Protection Rights</h2>\\n<p>Depending on your location, you may have the following rights:</p>\\n<ul>\\n  <li>The right to access, correct, or delete your personal information.</li>\\n  <li>The right to object to or restrict processing of your data.</li>\\n  <li>The right to data portability.</li>\\n  <li>The right to withdraw consent at any time.</li>\\n</ul>\\n<p>To exercise these rights, please contact us using the details provided below.</p>\\n\\n<h2>7. Cookies</h2>\\n<p>We use cookies to enhance your browsing experience. You can choose to disable cookies through your browser settings, but this may affect how our website functions.</p>\\n\\n<h2>8. Links to Other Websites</h2>\\n<p>Our website may contain links to external sites that are not operated by us. We are not responsible for the content or privacy practices of those sites.</p>\\n\\n<h2>9. Changes to This Policy</h2>\\n<p>We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated date. We encourage you to review this page periodically for any updates.</p>\\n\\n<h2>10. Contact Us</h2>\\n<p>If you have any questions or concerns about this Privacy Policy, please contact us at:</p>\\n<p><strong>Email:</strong> support@example.com<br>\\n<strong>Address:</strong> 123 Main Street, City, Country</p>\\n\\n<p>By using our website or services, you consent to this Privacy Policy.</p>\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/legal/admin/about-us",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"legal",
+								"admin",
+								"about-us"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create privacy policy",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRkNTRhMjc4NjhkZDkxNGNkYjM3N2QiLCJlbWFpbCI6ImFkbWluQGV4YW1wbGUuY29tIiwiZnVsbG5hbWUiOiJTdXBhciBBZG1pbiIsInJvbGUiOiJhZG1pbiIsImFkbWluTGV2ZWwiOiJzdXBlcl9hZG1pbiIsInBlcm1pc3Npb25zIjpbIm1hbmFnZV91c2VycyIsIm1hbmFnZV9wcm92aWRlcnMiLCJtYW5hZ2VfY2F0ZWdvcmllcyIsIm1hbmFnZV9ib29raW5ncyIsIm1hbmFnZV9zZXJ2aWNlcyIsIm1hbmFnZV9hZG1pbnMiLCJ2aWV3X2FuYWx5dGljcyIsIm1hbmFnZV9zZXR0aW5ncyJdLCJpYXQiOjE3NTk3NzQ5MDEsImV4cCI6MTc1OTg2MTMwMX0.HcEL1hlFtZSJQI9Igszbxi6N-AMvBiH5jCHceGVZQX8",
+								"type": "default"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"content\": \"<h1>Privacy Policy</h1>\\n\\n<p>Last updated: October 6, 2025</p>\\n\\n<p>Welcome to our Privacy Policy. Your privacy is critically important to us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or use our services.</p>\\n\\n<h2>1. Information We Collect</h2>\\n<p>We collect information from you when you visit our website, register an account, fill out a form, or interact with our services. The types of data we may collect include:</p>\\n<ul>\\n  <li><strong>Personal Information:</strong> such as your name, email address, phone number, or any other information you voluntarily provide.</li>\\n  <li><strong>Usage Data:</strong> information automatically collected when you access our site, such as your IP address, browser type, operating system, referring URLs, and pages viewed.</li>\\n  <li><strong>Cookies and Tracking Technologies:</strong> small data files stored on your device that help us improve user experience, analyze traffic, and personalize content.</li>\\n</ul>\\n\\n<h2>2. How We Use Your Information</h2>\\n<p>We use the information we collect for the following purposes:</p>\\n<ul>\\n  <li>To provide and maintain our services.</li>\\n  <li>To improve, personalize, and expand our website.</li>\\n  <li>To communicate with you, including for customer support and updates.</li>\\n  <li>To send you promotional content and marketing information (only if you have opted in).</li>\\n  <li>To comply with legal obligations and prevent fraudulent activities.</li>\\n</ul>\\n\\n<h2>3. Sharing Your Information</h2>\\n<p>We do not sell or rent your personal information. However, we may share information in the following situations:</p>\\n<ul>\\n  <li>With trusted service providers who help us operate our website and services.</li>\\n  <li>To comply with legal requirements, enforce our policies, or protect our rights.</li>\\n  <li>In connection with a business transfer such as a merger, acquisition, or sale of assets.</li>\\n</ul>\\n\\n<h2>4. Data Retention</h2>\\n<p>We retain your information only as long as necessary to fulfill the purposes described in this policy, unless a longer retention period is required or permitted by law.</p>\\n\\n<h2>5. Security of Your Information</h2>\\n<p>We use administrative, technical, and physical safeguards to protect your information. However, please note that no method of transmission over the Internet is 100% secure, and we cannot guarantee absolute security.</p>\\n\\n<h2>6. Your Data Protection Rights</h2>\\n<p>Depending on your location, you may have the following rights:</p>\\n<ul>\\n  <li>The right to access, correct, or delete your personal information.</li>\\n  <li>The right to object to or restrict processing of your data.</li>\\n  <li>The right to data portability.</li>\\n  <li>The right to withdraw consent at any time.</li>\\n</ul>\\n<p>To exercise these rights, please contact us using the details provided below.</p>\\n\\n<h2>7. Cookies</h2>\\n<p>We use cookies to enhance your browsing experience. You can choose to disable cookies through your browser settings, but this may affect how our website functions.</p>\\n\\n<h2>8. Links to Other Websites</h2>\\n<p>Our website may contain links to external sites that are not operated by us. We are not responsible for the content or privacy practices of those sites.</p>\\n\\n<h2>9. Changes to This Policy</h2>\\n<p>We may update this Privacy Policy from time to time. Any changes will be posted on this page with an updated date. We encourage you to review this page periodically for any updates.</p>\\n\\n<h2>10. Contact Us</h2>\\n<p>If you have any questions or concerns about this Privacy Policy, please contact us at:</p>\\n<p><strong>Email:</strong> support@example.com<br>\\n<strong>Address:</strong> 123 Main Street, City, Country</p>\\n\\n<p>By using our website or services, you consent to this Privacy Policy.</p>\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/legal/admin/privacy-policy",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"legal",
+								"admin",
+								"privacy-policy"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create terms & cindition",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"content\": \"<h1>Terms and Conditions</h1>\\n\\n<p>Last updated: October 6, 2025</p>\\n\\n<p>Welcome to our website. Please read these Terms and Conditions (\\\"Terms\\\") carefully before using our site or services. By accessing or using our website, you agree to be bound by these Terms. If you do not agree, please do not use our website.</p>\\n\\n<h2>1. Acceptance of Terms</h2>\\n<p>By accessing or using this website, you confirm that you are at least 18 years old (or have parental consent) and that you have read, understood, and agreed to these Terms and our Privacy Policy.</p>\\n\\n<h2>2. Use of the Website</h2>\\n<p>You agree to use this website only for lawful purposes and in a way that does not infringe upon the rights of, restrict, or inhibit anyone else's use and enjoyment of the website. Prohibited behavior includes harassing or causing distress to any other user, transmitting obscene or offensive content, or disrupting normal website operations.</p>\\n\\n<h2>3. Intellectual Property Rights</h2>\\n<p>All content, trademarks, logos, and materials available on this website are the property of their respective owners and are protected by applicable intellectual property laws. You may not copy, modify, reproduce, distribute, or use any content without prior written consent.</p>\\n\\n<h2>4. User Accounts</h2>\\n<p>If you create an account with us, you are responsible for maintaining the confidentiality of your login information and for all activities that occur under your account. You must immediately notify us of any unauthorized use of your account or any security breach.</p>\\n\\n<h2>5. Purchases and Payments</h2>\\n<p>If our website offers products or services for purchase, you agree to provide current, complete, and accurate purchase and account information. All payments must be made through approved methods, and you authorize us to charge your chosen payment method for all purchases made through your account.</p>\\n\\n<h2>6. Limitation of Liability</h2>\\n<p>To the fullest extent permitted by law, we are not liable for any direct, indirect, incidental, consequential, or punitive damages arising from your use of our website or services. This includes, but is not limited to, loss of profits, data, goodwill, or other intangible losses.</p>\\n\\n<h2>7. Disclaimer</h2>\\n<p>All materials and information provided on this website are for general informational purposes only. We make no warranties or representations about the accuracy, completeness, or reliability of any information. Use of the site is at your own risk.</p>\\n\\n<h2>8. Third-Party Links</h2>\\n<p>Our website may contain links to third-party websites or services that are not owned or controlled by us. We are not responsible for the content or practices of these third-party sites. We encourage you to review their terms and policies before using them.</p>\\n\\n<h2>9. Termination</h2>\\n<p>We reserve the right to suspend or terminate your access to our website, without notice, if you violate these Terms or engage in any conduct that we determine to be harmful or inappropriate.</p>\\n\\n<h2>10. Changes to These Terms</h2>\\n<p>We may update or modify these Terms at any time. Any changes will be effective immediately upon posting the updated Terms on this page. Your continued use of the website after any changes means you accept and agree to the revised Terms.</p>\\n\\n<h2>11. Governing Law</h2>\\n<p>These Terms shall be governed and interpreted in accordance with the laws of your country or region, without regard to conflict of law principles. Any disputes shall be subject to the exclusive jurisdiction of the courts in your location.</p>\\n\\n<h2>12. Contact Us</h2>\\n<p>If you have any questions about these Terms and Conditions, please contact us at:</p>\\n<p><strong>Email:</strong> support@example.com<br>\\n<strong>Address:</strong> 123 Main Street, City, Country</p>\\n\\n<p>By using our website, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions.</p>\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/legal/admin/terms-conditions",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"legal",
+								"admin",
+								"terms-conditions"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get about us",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/legal/about-us",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"legal",
+								"about-us"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get privacy policy",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/legal/privacy-policy",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"legal",
+								"privacy-policy"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get terms & condition",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/legal/terms-conditions",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"legal",
+								"terms-conditions"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "loyality program",
+			"item": [
+				{
+					"name": "get loyality config by Admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/admin/loyalty/config",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"loyalty",
+								"config"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update loyality config by Admin copy",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n\"bookingRequirements\": { \"premiumMembers\": 4, \"nonPremiumMembers\": 5 },\n\"couponSettings\": { \"discountPercentage\": 10 }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/admin/loyalty/config",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"admin",
+								"loyalty",
+								"config"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "users loyality cupons",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/loyalty/coupons/history",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"loyalty",
+								"coupons",
+								"history"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "users loyality progress",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/loyalty/progress",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"loyalty",
+								"progress"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "notes of booking",
+			"item": [
+				{
+					"name": "create note",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "note",
+									"value": "Clean properly okey  !! test okkkk",
+									"type": "default"
+								},
+								{
+									"key": "image",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/button.png"
+									],
+									"type": "default"
+								},
+								{
+									"key": "details",
+									"value": "in the corner look carefully and dont disturb my cat",
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/notes/booking/68eaed7ef85682b3b42ba7b7",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"notes",
+								"booking",
+								"68eaed7ef85682b3b42ba7b7"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get note",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/notes/booking/68e839325680267d1670cf6a",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"notes",
+								"booking",
+								"68e839325680267d1670cf6a"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "notification",
+			"item": [
+				{
+					"name": "admin",
+					"item": [
+						{
+							"name": "admin notification",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
+										"type": "default",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "{{base-url}}/notifications/admin",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"notifications",
+										"admin"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "provider",
+					"item": [
+						{
+							"name": "provider notification",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/notifications/provider",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"notifications",
+										"provider"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "user",
+					"item": [
+						{
+							"name": "user notification",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/notifications/user",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"notifications",
+										"user"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "payout",
+			"item": [
+				{
+					"name": "Admin",
+					"item": [
+						{
+							"name": "All Withdrawal Requests",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/all?page=1&limit=20?page=1&limit=20",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"all"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "20"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "approve withdraw",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "PATCH",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/68ec20bfc695fa7c82804ae1/approve",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"68ec20bfc695fa7c82804ae1",
+										"approve"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "get point rate",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/point-rate",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"point-rate"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "monthly analytics",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/analytics/monthly",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"analytics",
+										"monthly"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "payout req details",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/68ec15ae518a481e9154c0e6",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"68ec15ae518a481e9154c0e6"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "set point rate",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"rate\": 1.5\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/point-rate",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"point-rate"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "yearly analytics",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/admin/analytics/yearly?startYear=2020&endYear=2025?startYear=2020&endYear=2025",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"admin",
+										"analytics",
+										"yearly"
+									],
+									"query": [
+										{
+											"key": "startYear",
+											"value": "2020"
+										},
+										{
+											"key": "endYear",
+											"value": "2025"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "New Request",
+							"request": {
+								"method": "GET",
+								"header": []
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "Provider",
+					"item": [
+						{
+							"name": "Add Stripe Account",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"accountType\": \"bank_transfer\",\n  \"accountDetails\": {\n    \"bankName\": \"Deutsche Bank\",\n    \"accountHolderName\": \"John Doe\",\n    \"accountNumber\": \"1234567890\",\n    \"iban\": \"DE89370400440532013000\",\n    \"currency\": \"EUR\",\n    \"country\": \"DE\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/payouts/payment-accounts",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"payment-accounts"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "withdraw history",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/payouts/my-history?page=1&limit=10?page=1&limit=10",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"my-history"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "10"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "withdraw request",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"requestedPoints\": 50,\n  \"paymentMethod\": \"bank_transfer\"\n}\n\n// {\n//   \"requestedPoints\": 100,\n//   \"paymentMethod\": \"stripe\",\n//   \"paymentAccountId\": \"64f7b1234567890abcdef123\"\n// }",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/payouts/request",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"payouts",
+										"request"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "points",
+			"item": [
+				{
+					"name": "admin",
+					"item": [
+						{
+							"name": "adjust point",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "PUT",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"pointToEuroRate\": 1,\n  \"packages\": [\n    { \"points\": 5,   \"cost\": 4.99,  \"bonusPoints\": 0 },\n    { \"points\": 100,  \"cost\": 47.50, \"bonusPoints\": 5 },\n    { \"points\": 200, \"cost\": 180.00, \"bonusPoints\": 20 },\n    { \"points\": 500, \"cost\": 450.00, \"bonusPoints\": 25,\"popular\":true }\n  ]\n}\n",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/points/admin/config",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"points",
+										"admin",
+										"config"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "get points config",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/points/admin/config",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"points",
+										"admin",
+										"config"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "user",
+					"item": [
+						{
+							"name": "get point balace",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/points/balance",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"points",
+										"balance"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "get point price",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
+										"type": "default",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "{{base-url}}/points/pricing",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"points",
+										"pricing"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "get point price Copy",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [
+									{
+										"key": "Authorization",
+										"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2OGRjNTE1M2EyNmI4MWVkYjIyMWY0ZWUiLCJlbWFpbCI6InNoaXNoaXJkczc4NkBnbWFpbC5jb20iLCJmdWxsbmFtZSI6IkRTIFNoaXNoaXIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc1OTI3NTE3MywiZXhwIjoxNzU5MzYxNTczfQ.whGRa0QWD9qNtVBojrPcctv8ZXMU2-AVpmxHXJJ33wU",
+										"type": "default",
+										"disabled": true
+									}
+								],
+								"url": {
+									"raw": "{{base-url}}/points/pricing",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"points",
+										"pricing"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "purchase point",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "\n{\n  \"packageId\": 3\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/points/purchase",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"points",
+										"purchase"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "peovider project",
+			"item": [
+				{
+					"name": "create project",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "projectName",
+									"value": "Repair",
+									"type": "default"
+								},
+								{
+									"key": "projectAddress",
+									"value": "Usa",
+									"type": "default"
+								},
+								{
+									"key": "projectPrice",
+									"value": "150",
+									"type": "default"
+								},
+								{
+									"key": "serviceType",
+									"value": "Repair",
+									"type": "default"
+								},
+								{
+									"key": "projectDetails",
+									"value": "Done with 4.5 rating",
+									"type": "default"
+								},
+								{
+									"key": "projectPhoto",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/image.png"
+									],
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/provider-projects",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-projects"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get my project",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "/",
+							"path": [
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get project by provider id:",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-projects/provider/68dd93199dd1823c6e8300c8",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-projects",
+								"provider",
+								"68dd93199dd1823c6e8300c8"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "provider",
+			"item": [
+				{
+					"name": "all provider by Admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/admin/providers/manage?isPremiumMember=false",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"admin",
+								"providers",
+								"manage"
+							],
+							"query": [
+								{
+									"key": "isPremiumMember",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "all provider by Admin export",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/admin/providers/manage?isPremiumMember=false",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"admin",
+								"providers",
+								"manage"
+							],
+							"query": [
+								{
+									"key": "isPremiumMember",
+									"value": "false"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete feature video",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/feature-videos/68e57404defd3f9efbb83595",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"feature-videos",
+								"68e57404defd3f9efbb83595"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete user",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/admin/providers/68f9167e2ef2a9bb8ac085fd",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"admin",
+								"providers",
+								"68f9167e2ef2a9bb8ac085fd"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "feature video",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/feature-videos",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"feature-videos"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get all provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/providers?page=2&limit=1?page=2&limit=1",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"providers"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "2"
+								},
+								{
+									"key": "limit",
+									"value": "1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get provider own profile",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/my-provider-profile",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"my-provider-profile"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get specific provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/provider/68dd93199dd1823c6e8300c8",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"provider",
+								"68dd93199dd1823c6e8300c8"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "providers fuature video",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/provider/68dd93199dd1823c6e8300c8/feature-videos",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"provider",
+								"68dd93199dd1823c6e8300c8",
+								"feature-videos"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "recomended provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/providers/recommended?limit=3?limit=3",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"providers",
+								"recommended"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "3"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "search provider by Admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/users/admin/users?search=DS&page=1&limit=20?search=DS&page=1&limit=20",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"admin",
+								"users"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "DS"
+								},
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"firstName\": \"Raza\",\n  \"lastName\": \"Ahmed\",\n  \"mobile\": \"+8801YYYYYYYY\",\n  \"location\": {\n    \"address\": \"12 Baker St\",\n    \"city\": \"Chittagong\",\n    \"state\": \"Chittagong\",\n    \"zipCode\": \"4000\"\n  },\n  \"hourlyPrice\": 35,\n  \"description\": \"Experienced electrician available for home visits\",\n  \"serviceRadius\": 40\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/users/update-provider",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"update-provider"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "upgrade to provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"description\": \"I am a professional cleaner with 5 years experience...\",\n  \"hourlyPrice\": 25.5,\n  \"serviceRadius\": 25,\n  \"location\": {\n    \"address\": \"12 Baker St\",\n    \"city\": \"Chittagong\",\n    \"state\": \"Chittagong\",\n    \"zipCode\": \"4000\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/auth/upgrade-to-provider",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"auth",
+								"upgrade-to-provider"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "upload feature video",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "video",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/6127669-uhd_4096_2160_25fps.mp4"
+									],
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/users/feature-videos",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"users",
+								"feature-videos"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "provider bookings",
+			"item": [
+				{
+					"name": "accept booking",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68f9116e2ef2a9bb8ac0857e/accept",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68f9116e2ef2a9bb8ac0857e",
+								"accept"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "arrival otp request",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68eaed7ef85682b3b42ba7b7/generate-otp",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68eaed7ef85682b3b42ba7b7",
+								"generate-otp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "arrival OTP resend request",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68e3059b84ee83cfb36b4587/resend-otp",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68e3059b84ee83cfb36b4587",
+								"resend-otp"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "bookings stats",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/stats",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"stats"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "otp varify of arrival",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"otpCode\":\"240202\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68eaed7ef85682b3b42ba7b7/start",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68eaed7ef85682b3b42ba7b7",
+								"start"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "provider bookings",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "send Revised Offer",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"availableOnClientTime\": true,\n  //   \"newDate\": \"2024-01-12T10:00:00Z\",\n  \"quoteDetails\": \"Updated service includes premium materials and extended warranty\",\n  \"newPrice\": 180\n\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68eaed7ef85682b3b42ba7b7/send-revised-offer",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68eaed7ef85682b3b42ba7b7",
+								"send-revised-offer"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "specific bookings",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68e8185e981a7b2557258ca8",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68e8185e981a7b2557258ca8"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update status by provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68eaed7ef85682b3b42ba7b7/mark-complete",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68eaed7ef85682b3b42ba7b7",
+								"mark-complete"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "provider services",
+			"item": [
+				{
+					"name": "create",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "New Try",
+									"type": "default"
+								},
+								{
+									"key": "category",
+									"value": "68dd77fe95f3f46623a5456b",
+									"type": "default"
+								},
+								{
+									"key": "pointsPrice",
+									"value": "150",
+									"type": "default"
+								},
+								{
+									"key": "details",
+									"value": "Repair like apun sab kar sakte hay",
+									"type": "default"
+								},
+								{
+									"key": "servicePhoto",
+									"value": [
+										"C:\\Users\\Abdullah Shishir\\Downloads\\Projects near You.png"
+									],
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/services",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete service",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/services/68dd9c30b47ffd4d9684e587",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services",
+								"68dd9c30b47ffd4d9684e587"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get all services from a provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/services/provider/68dd93199dd1823c6e8300c8",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services",
+								"provider",
+								"68dd93199dd1823c6e8300c8"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get all services",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/services",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get own service of provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/services/user",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services",
+								"user"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "popular",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/services/popular",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services",
+								"popular"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "search service",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/services?search=Repair?search=Repair",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "Repair"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update service",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "Reepairing",
+									"type": "default"
+								},
+								{
+									"key": "category",
+									"value": "68dd77fe95f3f46623a5456b",
+									"type": "default"
+								},
+								{
+									"key": "pointsPrice",
+									"value": "140",
+									"type": "default"
+								},
+								{
+									"key": "details",
+									"value": "Repair like apun sab kar sakte hay",
+									"type": "default"
+								},
+								{
+									"key": "servicePhoto",
+									"value": [
+										"C:\\Users\\Abdullah Shishir\\Downloads\\uwp4888789.jpeg"
+									],
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/services/68e2fdb71e898e327f0159ac",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"services",
+								"68e2fdb71e898e327f0159ac"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "search by category",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "report provider",
+			"item": [
+				{
+					"name": "all reports by admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/reports/admin",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reports",
+								"admin"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "report provider by user",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "\n{\n  \"providerId\": \"68dd93199dd1823c6e8300c8\", \n  \"reason\": \"The provider was unprofessional.\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/reports",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reports"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Resolve a Report",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"notes\": \"Detailed notes about the resolution.\",\n  \"resolutionType\": \"Warning Issued\",\n  \"penalty\": \"A warning has been added to the provider's record.\",\n  \"sendEmailToUser\": true,\n  \"sendEmailToProvider\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/reports/admin/68ec360b28575893e17616a7/resolve",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reports",
+								"admin",
+								"68ec360b28575893e17616a7",
+								"resolve"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "single reports by admin",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/reports/admin/68ec360b28575893e17616a7",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reports",
+								"admin",
+								"68ec360b28575893e17616a7"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "reviews",
+			"item": [
+				{
+					"name": "providers all review",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/reviews/provider/68dd93199dd1823c6e8300c8",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reviews",
+								"provider",
+								"68dd93199dd1823c6e8300c8"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "review create",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ratings\": {\n    \"service\": 5,\n    \"behavior\": 4,\n    \"timeManagement\": 5,\n    \"price\": 4\n  },\n  \"comment\": \"The service was very professional 3.\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/reviews/booking/68eacb516cfe11ae8702dd2b",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reviews",
+								"booking",
+								"68eacb516cfe11ae8702dd2b"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "single service's all review",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/reviews/service/68e2fdb71e898e327f0159ac",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reviews",
+								"service",
+								"68e2fdb71e898e327f0159ac"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "top review",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/reviews/top",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"reviews",
+								"top"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "service-catagory",
+			"item": [
+				{
+					"name": "all category",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/service-categories",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"service-categories"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Painting",
+									"type": "default"
+								},
+								{
+									"key": "icon",
+									"value": [
+										"/C:/Users/Abdullah Shishir/Downloads/painting.png"
+									],
+									"type": "default"
+								},
+								{
+									"key": "sortOrder",
+									"value": "5",
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/service-categories",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"service-categories"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete category",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": []
+						},
+						"url": {
+							"raw": "{{base-url}}/service-categories/68f923caf0dfd3056233cc49",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"service-categories",
+								"68f923caf0dfd3056233cc49"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update category",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name",
+									"value": "Painting",
+									"type": "default"
+								},
+								{
+									"key": "icon",
+									"value": [
+										"C:\\Users\\Abdullah Shishir\\Downloads\\uwp4888789.jpeg"
+									],
+									"type": "default"
+								},
+								{
+									"key": "sortOrder",
+									"value": "6",
+									"type": "default"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/service-categories/68def3910eb509cd4dd73991",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"service-categories",
+								"68def3910eb509cd4dd73991"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "featured category",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "subscription",
+			"item": [
+				{
+					"name": "admin",
+					"item": [
+						{
+							"name": "Get All Subscription Configurations",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/admin/subscriptions/configs?=",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"admin",
+										"subscriptions",
+										"configs"
+									],
+									"query": [
+										{
+											"key": "",
+											"value": ""
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Current Pricing",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/admin/subscriptions/pricing",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"admin",
+										"subscriptions",
+										"pricing"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Revenue Analytics",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/admin/subscriptions/analytics/revenue",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"admin",
+										"subscriptions",
+										"analytics",
+										"revenue"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Subscription Statistics",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/admin/subscriptions/statistics",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"admin",
+										"subscriptions",
+										"statistics"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "update Pricing",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"userPricing\": {\n    \"monthlyPrice\": 9.99,\n    \"currency\": \"EUR\",\n    \"durationDays\": 30\n  },\n  \"providerPricing\": {\n    \"monthlyPrice\": 4.99,\n    \"currency\": \"EUR\",\n    \"durationDays\": 30\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/admin/subscriptions/pricing",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"admin",
+										"subscriptions",
+										"pricing"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "user",
+					"item": [
+						{
+							"name": "cancel subs",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "PATCH",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"reason\": \"Not satisfied with the service\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/subscriptions/cancel",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"cancel"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "check premium status",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/subscriptions/status",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"status"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get My Subscription",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/subscriptions/my-subscription",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"my-subscription"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Subscription History",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/subscriptions/history?page=1&limit=10?page=1&limit=10",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"history"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1"
+										},
+										{
+											"key": "limit",
+											"value": "10"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Get Subscription Statistics",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/subscriptions/stats",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"stats"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "renew subscription",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/subscriptions/renew",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"renew"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "subscribe to premium",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"paymentMethod\": \"stripe\",\n  \"paymentReference\": \"pi_1234567890abcdef\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base-url}}/subscriptions/subscribe",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"subscribe"
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "subscription details",
+							"request": {
+								"auth": {
+									"type": "noauth"
+								},
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base-url}}/subscriptions/pricing",
+									"host": [
+										"{{base-url}}"
+									],
+									"path": [
+										"subscriptions",
+										"pricing"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "transactions Admin only",
+			"item": [
+				{
+					"name": "all transaction of user/provider",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/transactions/me?type=points_purchase&type=subscription_payment&type=payout",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"transactions",
+								"me"
+							],
+							"query": [
+								{
+									"key": "type",
+									"value": "points_purchase"
+								},
+								{
+									"key": "type",
+									"value": "subscription_payment"
+								},
+								{
+									"key": "type",
+									"value": "payout"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "all transaction",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/transactions/admin/all?page=1&limit=20&status=completed?page=1&limit=20&status=completed&type=points_purchase&type=subscription_payment&type=payout",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"transactions",
+								"admin",
+								"all"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "20"
+								},
+								{
+									"key": "status",
+									"value": "completed"
+								},
+								{
+									"key": "type",
+									"value": "points_purchase"
+								},
+								{
+									"key": "type",
+									"value": "subscription_payment"
+								},
+								{
+									"key": "type",
+									"value": "payout"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "latest transaction",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/transactions/admin/recent?limit=10?limit=10",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"transactions",
+								"admin",
+								"recent"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Monthly Revenue Analytics",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/transactions/admin/analytics/monthly?year=2025?year=2025",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"transactions",
+								"admin",
+								"analytics",
+								"monthly"
+							],
+							"query": [
+								{
+									"key": "year",
+									"value": "2025"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "overview of tranaction",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/transactions/admin/dashboard",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"transactions",
+								"admin",
+								"dashboard"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "transaction invoice",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/transactions/admin/68f6d23ffcbbfa4d840de2e9/invoice",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"transactions",
+								"admin",
+								"68f6d23ffcbbfa4d840de2e9",
+								"invoice"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "user bookings",
+			"item": [
+				{
+					"name": "bookings by id",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/bookings/68eaed7ef85682b3b42ba7b7",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"bookings",
+								"68eaed7ef85682b3b42ba7b7"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "bookings of user",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/bookings",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"bookings"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "cancel booking",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Change of plans\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/bookings/68deb57254876375ade8d5d8/cancel",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"bookings",
+								"68deb57254876375ade8d5d8",
+								"cancel"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"bookingDate\": \"2025-10-23T14:30:00.000Z\",\n    \"address\": \"123 Main Street, Test, Test\",\n    \"apartmentNumber\": \"Apt test test\",\n    \"details\": \"Please clean the kitchen thoroughly\",\n    \"couponId\": \"68eac9c86cfe11ae8702dd07\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/bookings/service/68e2fdb71e898e327f0159ac",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"bookings",
+								"service",
+								"68e2fdb71e898e327f0159ac"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Revised Offers",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68eaed7ef85682b3b42ba7b7/revised-offer",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68eaed7ef85682b3b42ba7b7",
+								"revised-offer"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "providers bookings",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/bookings/provider/bookings",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"bookings",
+								"provider",
+								"bookings"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Respond to Revised Offer",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "undefined",
+									"type": "any"
+								}
+							]
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"response\": \"accepted\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/provider-bookings/68eaed7ef85682b3b42ba7b7/respond-revised-offer",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"provider-bookings",
+								"68eaed7ef85682b3b42ba7b7",
+								"respond-revised-offer"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "update status by user",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"completed\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/bookings/68fa928f2e1aee41ddf34e7a/complete",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"bookings",
+								"68fa928f2e1aee41ddf34e7a",
+								"complete"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "conversation",
+			"item": [
+				{
+					"name": "get_single_conversation",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n// User\r\n\r\n//   \"email\": \"shishirds786@gmail.com\",\r\n//   \"password\": \"123123\"\r\n\r\n//   \"email\": \"hsaon.sparktech@gmail.com\",\r\n//   \"password\": \"123123\"\r\n\r\n//   \"email\": \"ds0101@atomicmail.io\",\r\n//   \"password\": \"123123\"\r\n\r\n  \"email\": \"ds010@atomicmail.io\",\r\n  \"password\": \"123123\"\r\n\r\n// Provider\r\n\r\n//   \"email\": \"shishir.sparktech@gmail.com\",\r\n//   \"password\": \"password123\"\r\n\r\n//   \"email\": \"yoyo@gmail.com\",\r\n//   \"password\": \"123123\"\r\n}"
+						},
+						"url": {
+							"raw": "{{base-url}}/conversations/get_single_conversation",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"conversations",
+								"get_single_conversation"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "find_by_specific_conversation",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "payment",
+			"item": [
+				{
+					"name": "New Request",
+					"request": {
+						"method": "GET",
+						"header": []
+					},
+					"response": []
+				},
+				{
+					"name": "create-checkout-session",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"price\":10,\r\n    \"pointId\":\"68ec360b28575893e17616a7\"\r\n\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/payment/create-checkout-session",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"payment",
+								"create-checkout-session"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get all payment by admin",
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "// {\n//   \"email\": \"jean.dupont@example.com\",\n//   \"password\": \"password123\"\n// }\n\n\n{\n\n  \"email\": \"admin@example.com\",\n  \"password\": \"Admin@123\"\n\n//   \"email\": \"abdullahshishir19@gmail.com\",\n//   \"password\": \"121212\"\n\n//   \"email\": \"alicej1@example.com\",\n//   \"password\": \"alice!234\"\n\n}\n\n"
+						},
+						"url": {
+							"raw": "{{base-url}}/payment/admin/all",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"payment",
+								"admin",
+								"all"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "get all payment by admin export",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/payment/admin/download.xlsx",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"payment",
+								"admin",
+								"download.xlsx"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "trusted company",
+			"item": [
+				{
+					"name": "get all trusted company",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base-url}}/trusted-companies",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"trusted-companies"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "create trusted company",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "name ",
+									"value": "GoogleA",
+									"type": "text"
+								},
+								{
+									"key": "logo",
+									"type": "file",
+									"src": "/C:/Users/Abdullah Shishir/Downloads/1149453.jpg"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base-url}}/trusted-companies",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"trusted-companies"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "delete trusted company",
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "PATCH",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\":\"updated name\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base-url}}/trusted-companies/691261304c6a31934d1d4f13",
+							"host": [
+								"{{base-url}}"
+							],
+							"path": [
+								"trusted-companies",
+								"691261304c6a31934d1d4f13"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "New Folder",
+			"item": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base-url",
+			"value": "",
+			"type": "default"
+		}
+	]
+}
